@@ -1,0 +1,15 @@
+# Données et poids : jamais dans Git (licence du dataset, taille)
+data/raw/
+artifacts/
+*.pt
+*.pth
+*.onnx
+# Python
+__pycache__/
+.venv/
+*.egg-info/
+# Node
+frontend/node_modules/
+frontend/dist/
+.env
+CLAUDE.md

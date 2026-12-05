@@ -1,0 +1,10 @@
+[project]
+name = "casting-lab"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+include = ["casting_lab*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
