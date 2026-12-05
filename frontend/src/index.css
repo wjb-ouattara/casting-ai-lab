@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Direction A « Instrumentation », version claire (inspirée ANSI/ISA-101) :
+   fond gris neutre, la couleur ne sert qu'à signaler l'anormal.
+   Contrastes WCAG calculés sur la surface #F4F5F6 : ink 16,2:1, muted 7,4:1,
+   accent 7,6:1, ok 6,1:1, defect 5,5:1 (blanc sur defect 6,0:1), fault 8,5:1.
+   graph (#8A9099, 2,95:1) est réservé aux éléments graphiques, jamais au texte. */
+@theme {
+  --color-app: #e3e6e9;
+  --color-surface: #f4f5f6;
+  --color-ink: #16191d;
+  --color-muted: #4a515a;
+  --color-line: #c3c8ce;
+  --color-line-soft: #d5d9de;
+  --color-graph: #8a9099;
+
+  --color-accent: #1f4e8c;
+  --color-accent-soft: #eaf0f8;
+  --color-ok: #0b6670;
+  --color-ok-soft: #e6f2f3;
+  --color-defect: #b23a07;
+  --color-defect-soft: #fbede6;
+  --color-fault: #5e2e91;
+  --color-fault-soft: #f1eaf7;
+  --color-fault-ink: #3e1d63;
+
+  /* IBM Plex, servie en local par @fontsource (importée dans main.jsx). */
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
