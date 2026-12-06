@@ -1,5 +1,7 @@
 import io
+import json
 
+import numpy as np
 from PIL import Image
 
 
@@ -70,6 +72,68 @@ def test_failing_method_is_isolated(make_client):
 def test_score_below_threshold_is_ok(make_client):
     with make_client({"c": '{"class": "fake_detectors:Constant", "threshold": 5.0}'}) as c:
         assert _inspect(c).json()["results"][0]["decision"] == "ok"  # 3.0 < 5.0
+
+
+def test_val_ok_distribution_and_percentile(make_client, tmp_path):
+    c = make_client({"c": '{"class": "fake_detectors:Constant", "threshold": 2.0}'})
+    np.save(tmp_path / "c" / "val_ok_scores.npy", np.arange(10, dtype=float))  # 0, 1, …, 9
+    with c:
+        hist = c.get("/api/methods").json()[0]["val_ok"]
+        assert hist["n"] == 10 and sum(hist["counts"]) == 10
+        assert len(hist["bin_edges"]) == len(hist["counts"]) + 1
+        assert hist["bin_edges"][0] == 0.0 and hist["bin_edges"][-1] == 9.0
+        result = _inspect(c).json()["results"][0]
+        assert result["val_ok_percentile"] == 30.0  # score 3.0 : 0, 1 et 2 sont en dessous
+
+
+def test_without_val_ok_file_distribution_is_absent(make_client):
+    with make_client({"c": '{"class": "fake_detectors:Constant", "threshold": 2.0}'}) as c:
+        assert c.get("/api/methods").json()[0]["val_ok"] is None
+        assert _inspect(c).json()["results"][0]["val_ok_percentile"] is None
+
+
+def test_unreadable_val_ok_file_keeps_method(make_client, tmp_path):
+    c = make_client({"c": '{"class": "fake_detectors:Constant", "threshold": 2.0}'})
+    (tmp_path / "c" / "val_ok_scores.npy").write_bytes(b"pas un tableau numpy")
+    with c:
+        methods = c.get("/api/methods").json()
+        assert len(methods) == 1 and methods[0]["val_ok"] is None
+
+
+def test_results_summaries_are_read_from_results_dir(make_client, tmp_path, monkeypatch):
+    res = tmp_path / "results"
+    (res / "m1").mkdir(parents=True)
+    (res / "m1" / "metrics.json").write_text(json.dumps({
+        "method": "m1", "main_fpr": 0.05, "ranking": {"auroc": 0.8, "pr_auc": 0.7, "prevalence": 0.5},
+        "ci95_group_bootstrap": {"auroc": [0.6, 0.9]}, "counts": {"test_ok_images": 3, "test_def_images": 4},
+        "latence_inference": {"median_ms": 27.0}}), encoding="utf-8")
+    (res / "autre").mkdir()
+    (res / "autre" / "metrics.json").write_text('{"A": {}}', encoding="utf-8")  # pas un résultat de méthode
+    (res / "casse").mkdir()
+    (res / "casse" / "metrics.json").write_text("{pas du json", encoding="utf-8")
+    monkeypatch.setenv("CASTING_RESULTS", str(res))
+    with make_client() as c:
+        body = c.get("/api/results").json()
+    assert body == [{"method": "m1", "auroc": 0.8, "auroc_ci95": [0.6, 0.9], "pr_auc": 0.7, "prevalence": 0.5,
+                     "test_images": 7, "latency_median_ms": 27.0, "main_fpr": 0.05, "accuracy_at_main_fpr": None}]
+
+
+def test_accuracy_is_computed_from_threshold_counts(make_client, tmp_path, monkeypatch):
+    res = tmp_path / "results" / "m1"
+    res.mkdir(parents=True)
+    (res / "metrics.json").write_text(json.dumps({
+        "method": "m1", "main_fpr": 0.05, "ranking": {"auroc": 0.8, "pr_auc": 0.7, "prevalence": 0.5},
+        "at_threshold": {"0.05": {"tp": 3, "fp": 1, "tn": 5, "fn": 1}}}), encoding="utf-8")
+    monkeypatch.setenv("CASTING_RESULTS", str(tmp_path / "results"))
+    with make_client() as c:
+        assert c.get("/api/results").json()[0]["accuracy_at_main_fpr"] == 0.8  # (3 + 5) / 10
+
+
+def test_system_reports_real_memory(make_client):
+    with make_client() as c:
+        body = c.get("/api/system").json()
+    assert body["methods_loaded"] == 0
+    assert 10 < body["memory_mb"] < 100_000  # Windows et Linux sont gérés : la mesure ne doit pas être absente
 
 
 def test_missing_threshold_gives_no_threshold(make_client):

@@ -1,0 +1,90 @@
+{
+  "method": "baseline-resnet18-maha",
+  "main_fpr": 0.05,
+  "thresholds": {
+    "0.01": 53.75690612954864,
+    "0.05": 46.98248058846579
+  },
+  "ranking": {
+    "auroc": 0.823803893416663,
+    "pr_auc": 0.8373440110463425,
+    "prevalence": 0.5822118197776478
+  },
+  "at_threshold": {
+    "0.01": {
+      "tp": 125,
+      "fp": 1,
+      "tn": 713,
+      "fn": 870,
+      "recall_tpr": 0.12562814070351758,
+      "fpr": 0.0014005602240896359,
+      "precision": 0.9920634920634921,
+      "f1": 0.2230151650312221,
+      "val_ok_fpr": 0.011682242990654205
+    },
+    "0.05": {
+      "tp": 210,
+      "fp": 25,
+      "tn": 689,
+      "fn": 785,
+      "recall_tpr": 0.21105527638190955,
+      "fpr": 0.0350140056022409,
+      "precision": 0.8936170212765957,
+      "f1": 0.3414634146341463,
+      "val_ok_fpr": 0.0514018691588785
+    }
+  },
+  "ci95_group_bootstrap": {
+    "auroc": [
+      0.5194367152773335,
+      0.9354364243579114
+    ],
+    "pr_auc": [
+      0.7287132719630527,
+      0.9340650750746997
+    ],
+    "recall_tpr@0.01": [
+      0.05741980723487921,
+      0.49475088498907877
+    ],
+    "fpr@0.01": [
+      0.0,
+      0.2541412504765535
+    ],
+    "recall_tpr@0.05": [
+      0.0800743565300286,
+      0.8931150681843795
+    ],
+    "fpr@0.05": [
+      0.0,
+      0.4307696861814866
+    ]
+  },
+  "n_boot": 1000,
+  "seed": 2026,
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_def_images": 995,
+    "test_ok_groups": 50,
+    "test_def_groups": 78,
+    "test_ok_effective_groups": 4.2
+  },
+  "n_train": 2428,
+  "shrinkage_ledoit_wolf": 0.005070514716396902,
+  "latence_inference": {
+    "median_ms": 27.0,
+    "p90_ms": 32.6,
+    "n_images": 50,
+    "batch": 1,
+    "warmup": 10,
+    "device": "cpu",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "controle_rechargement_ecart_max": 0.0,
+  "splits": "v1",
+  "manifest_md5": "a1169553ef7bfb93d4aae251c6c43e0f",
+  "duree_totale_s": 132.1
+}

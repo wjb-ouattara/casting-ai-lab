@@ -5,6 +5,7 @@ Lancer :  uvicorn casting_lab.api.main:app --reload --port 8000
 from __future__ import annotations
 
 import io
+import json
 import logging
 import math
 import os
@@ -12,6 +13,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import numpy as np
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
@@ -25,9 +27,16 @@ DEFAULT_ARTIFACTS_DIR = Path(__file__).resolve().parents[3] / "artifacts"
 METHODS: dict[str, LoadedMethod] = {}
 
 
+DEFAULT_RESULTS_DIR = Path(__file__).resolve().parents[3] / "results"
+
+
 def artifacts_dir() -> Path:
     # Lu au démarrage de l'application (et non à l'import) : les tests peuvent pointer vers un dossier temporaire.
     return Path(os.environ.get("CASTING_ARTIFACTS", DEFAULT_ARTIFACTS_DIR))
+
+
+def results_dir() -> Path:
+    return Path(os.environ.get("CASTING_RESULTS", DEFAULT_RESULTS_DIR))
 
 
 @asynccontextmanager
@@ -46,6 +55,14 @@ app.add_middleware(
 )
 
 
+class HistogramOut(BaseModel):
+    """Distribution des scores des pièces saines de validation (Val-OK), calculée sur les vrais scores sauvegardés."""
+
+    n: int
+    bin_edges: list[float]  # len(counts) + 1 bornes
+    counts: list[int]
+
+
 class MethodOut(BaseModel):
     name: str
     display_name: str
@@ -53,6 +70,7 @@ class MethodOut(BaseModel):
     n_real_defects: int
     has_anomaly_map: bool
     threshold: float | None
+    val_ok: HistogramOut | None = None  # None si l'artefact ne fournit pas val_ok_scores.npy
 
 
 class ResultOut(BaseModel):
@@ -62,6 +80,21 @@ class ResultOut(BaseModel):
     decision: str  # "defective", "ok", "no_threshold" ou "error"
     inference_ms: float
     error: str | None = None
+    val_ok_percentile: float | None = None  # % des scores Val-OK strictement inférieurs à ce score
+
+
+HISTOGRAM_BINS = 30
+
+
+def histogram(scores: np.ndarray | None) -> HistogramOut | None:
+    if scores is None:
+        return None
+    counts, edges = np.histogram(scores, bins=HISTOGRAM_BINS)
+    return HistogramOut(n=int(len(scores)), bin_edges=[float(e) for e in edges], counts=[int(c) for c in counts])
+
+
+def percentile_in(scores: np.ndarray | None, score: float) -> float | None:
+    return None if scores is None else float(100.0 * np.mean(scores < score))
 
 
 class InspectOut(BaseModel):
@@ -71,6 +104,86 @@ class InspectOut(BaseModel):
     results: list[ResultOut]
 
 
+class ResultSummaryOut(BaseModel):
+    """Résumé d'une évaluation lue dans results/<méthode>/metrics.json (jamais recalculée par l'API)."""
+
+    method: str
+    auroc: float
+    auroc_ci95: list[float] | None
+    pr_auc: float
+    prevalence: float
+    test_images: int
+    latency_median_ms: float | None
+    main_fpr: float | None
+    accuracy_at_main_fpr: float | None = None  # (VP + VN) / total sur le test, au seuil de la plateforme
+
+
+@app.get("/api/results", response_model=list[ResultSummaryOut])
+def results() -> list[ResultSummaryOut]:
+    out = []
+    for f in sorted(results_dir().glob("*/metrics.json")):
+        try:
+            m = json.loads(f.read_text(encoding="utf-8"))
+            if "ranking" not in m:  # autres fichiers de résultats (ex. expérience sur la fuite) : ignorés ici
+                continue
+            c = m.get("counts", {})
+            at = (m.get("at_threshold") or {}).get(f"{m.get('main_fpr', 0.05):g}")
+            acc = None
+            if at:
+                total = at["tp"] + at["fp"] + at["tn"] + at["fn"]
+                acc = (at["tp"] + at["tn"]) / total if total else None
+            out.append(ResultSummaryOut(
+                accuracy_at_main_fpr=acc,
+                method=m.get("method", f.parent.name),
+                auroc=m["ranking"]["auroc"],
+                auroc_ci95=m.get("ci95_group_bootstrap", {}).get("auroc"),
+                pr_auc=m["ranking"]["pr_auc"],
+                prevalence=m["ranking"]["prevalence"],
+                test_images=int(c.get("test_ok_images", 0)) + int(c.get("test_def_images", 0)),
+                latency_median_ms=(m.get("latence_inference") or {}).get("median_ms"),
+                main_fpr=m.get("main_fpr"),
+            ))
+        except Exception:  # un fichier abîmé ne doit pas casser la route
+            log.exception("metrics.json illisible : %s", f)
+    return out
+
+
+def process_memory_mb() -> float | None:
+    """Mémoire résidente du processus de l'API, sans dépendance (Windows : psapi ; Linux : /proc)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            class Counters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                    (n, ctypes.c_size_t) for n in ("PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage",
+                                                   "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                                                   "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+
+            pmc = Counters()
+            pmc.cb = ctypes.sizeof(Counters)
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.GetCurrentProcess.restype = wintypes.HANDLE  # sans cela, le handle est tronqué en 64 bits
+            get_info = k32.K32GetProcessMemoryInfo
+            get_info.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+            get_info.restype = wintypes.BOOL
+            if not get_info(k32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb):
+                return None
+            return pmc.WorkingSetSize / 2**20
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024
+    except Exception:
+        log.exception("mesure de la mémoire impossible")
+    return None
+
+
+@app.get("/api/system")
+def system() -> dict:
+    return {"memory_mb": process_memory_mb(), "methods_loaded": len(METHODS)}
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "methods_loaded": len(METHODS)}
@@ -78,7 +191,10 @@ def health() -> dict:
 
 @app.get("/api/methods", response_model=list[MethodOut])
 def methods() -> list[MethodOut]:
-    return [MethodOut(**m.detector.info.__dict__, threshold=m.threshold) for m in METHODS.values()]
+    return [
+        MethodOut(**m.detector.info.__dict__, threshold=m.threshold, val_ok=histogram(m.val_ok_scores))
+        for m in METHODS.values()
+    ]
 
 
 @app.post("/api/inspect", response_model=InspectOut)
@@ -110,5 +226,6 @@ async def inspect(file: UploadFile = File(...)) -> InspectOut:
             decision = "no_threshold"
         else:
             decision = "defective" if score >= m.threshold else "ok"
-        results.append(ResultOut(method=name, score=score, threshold=m.threshold, decision=decision, inference_ms=ms))
+        results.append(ResultOut(method=name, score=score, threshold=m.threshold, decision=decision, inference_ms=ms,
+                                 val_ok_percentile=percentile_in(m.val_ok_scores, score)))
     return InspectOut(filename=file.filename or "image", width=image.width, height=image.height, results=results)
