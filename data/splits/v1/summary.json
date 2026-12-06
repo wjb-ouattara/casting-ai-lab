@@ -1,0 +1,80 @@
+{
+  "seed": 2026,
+  "inventory_md5": "9398a473a16d32aba19ff8c926d1468b",
+  "groups_in_several_splits": 0,
+  "excluded_images": 100,
+  "excluded_groups": [
+    323,
+    335,
+    341,
+    344
+  ],
+  "splits": {
+    "pool_def": {
+      "images": 3585,
+      "groups": 327,
+      "effective_groups": 113.4,
+      "largest_group": 138,
+      "by_label": {
+        "def": 3585
+      },
+      "by_collection": {
+        "300": 2998,
+        "512": 587
+      }
+    },
+    "test": {
+      "images": 1709,
+      "groups": 128,
+      "effective_groups": 19.2,
+      "largest_group": 318,
+      "by_label": {
+        "def": 995,
+        "ok": 714
+      },
+      "by_collection": {
+        "300": 1410,
+        "512": 299
+      }
+    },
+    "train_ok": {
+      "images": 2428,
+      "groups": 69,
+      "effective_groups": 11.8,
+      "largest_group": 316,
+      "by_label": {
+        "ok": 2428
+      },
+      "by_collection": {
+        "300": 2141,
+        "512": 287
+      }
+    },
+    "val_def": {
+      "images": 398,
+      "groups": 29,
+      "effective_groups": 12.2,
+      "largest_group": 59,
+      "by_label": {
+        "def": 398
+      },
+      "by_collection": {
+        "300": 344,
+        "512": 54
+      }
+    },
+    "val_ok": {
+      "images": 428,
+      "groups": 12,
+      "effective_groups": 2.2,
+      "largest_group": 280,
+      "by_label": {
+        "ok": 428
+      },
+      "by_collection": {
+        "300": 355,
+        "512": 73
+      }
+    }
+  }
+}

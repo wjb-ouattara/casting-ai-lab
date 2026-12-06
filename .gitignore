@@ -1,5 +1,8 @@
 # Données et poids : jamais dans Git (licence du dataset, taille)
 data/raw/
+data/cache/
+# 36 Mo, entièrement reproductible (python -m casting_lab.data.verify_dataset, inliers en cache)
+data/reports/phase0/pairs_verified.csv
 artifacts/
 *.pt
 *.pth
