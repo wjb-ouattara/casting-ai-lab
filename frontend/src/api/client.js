@@ -12,6 +12,8 @@ async function request(path, options) {
 
 export const getHealth = () => request("/health");
 export const getMethods = () => request("/methods");
+export const getResults = () => request("/results");
+export const getSystem = () => request("/system");
 
 export function inspectImage(file) {
   const form = new FormData();

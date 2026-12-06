@@ -1,44 +1,50 @@
-// Icônes en SVG inline (trait), pour ne pas ajouter de bibliothèque d'icônes.
-const base = {
-  width: 16,
-  height: 16,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2.4,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
+// Icônes Lucide (lucide-react, licence ISC), celles de la maquette. Les noms locaux restent stables :
+// changer d'icône ne demande de modifier que ce fichier. Taille par défaut 18 px, surchargeable par width/height.
+import {
+  AlignLeft, Atom, Box, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Clock, Database,
+  FileText, Image, Info, Layers, Lightbulb, Maximize, Minus, Moon, Network, PanelTop, Play, Plus, Scan, ScanQrCode,
+  Search, Settings, ShieldCheck, Sparkles, Split, Sun, Timer, TriangleAlert, Upload, WifiOff, Zap,
+} from "lucide-react";
+
+const wrap = (Icon, defaults = {}) => {
+  const Wrapped = (p) => <Icon width={18} height={18} strokeWidth={2} aria-hidden="true" {...defaults} {...p} />;
+  Wrapped.displayName = Icon.displayName;
+  return Wrapped;
 };
 
-export const AlertIcon = (p) => (
-  <svg {...base} {...p}>
-    <path d="M12 3 2 20h20L12 3z" />
-    <path d="M12 10v4" />
-    <path d="M12 17h.01" />
-  </svg>
-);
-
-export const CheckIcon = (p) => (
-  <svg {...base} {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m8 12 3 3 5-6" />
-  </svg>
-);
-
-export const OfflineIcon = (p) => (
-  <svg {...base} {...p}>
-    <path d="M2 2l20 20" />
-    <path d="M8.5 16.5a5 5 0 0 1 7 0" />
-    <path d="M12 20h.01" />
-    <path d="M5 12.9a10 10 0 0 1 5.2-2.8" />
-  </svg>
-);
-
-export const UploadIcon = (p) => (
-  <svg {...base} {...p}>
-    <path d="M12 16V4" />
-    <path d="m7 9 5-5 5 5" />
-    <path d="M4 20h16" />
-  </svg>
-);
+export const SearchIcon = wrap(Search);
+export const BarsIcon = wrap(ChartColumn);
+export const BoltIcon = wrap(Zap);
+export const AlertIcon = wrap(TriangleAlert);
+export const ReportIcon = wrap(FileText);
+export const GearIcon = wrap(Settings);
+export const InfoIcon = wrap(Info);
+export const SparkleIcon = wrap(Sparkles);
+export const SunIcon = wrap(Sun);
+export const MoonIcon = wrap(Moon);
+export const CubeIcon = wrap(Box);
+export const ShieldCheckIcon = wrap(ShieldCheck);
+export const TimerIcon = wrap(Timer);
+export const DatabaseIcon = wrap(Database);
+export const AlignIcon = wrap(AlignLeft);
+export const GridIcon = wrap(ScanQrCode);
+export const PanelIcon = wrap(PanelTop);
+export const ClockIcon = wrap(Clock);
+export const ScanIcon = wrap(Scan);
+export const NetworkIcon = wrap(Network);
+export const AtomIcon = wrap(Atom);
+export const LayersIcon = wrap(Layers);
+export const CheckBold = wrap(Check, { strokeWidth: 3 });
+export const CheckIcon = wrap(CircleCheck);
+export const SplitIcon = wrap(Split);
+export const QuestionIcon = wrap(CircleHelp);
+export const BulbIcon = wrap(Lightbulb);
+export const ImageIcon = wrap(Image);
+export const PlayIcon = wrap(Play);
+export const MinusIcon = wrap(Minus);
+export const PlusIcon = wrap(Plus);
+export const ExpandIcon = wrap(Maximize);
+export const ChevronIcon = wrap(ChevronRight);
+export const ChevronDownIcon = wrap(ChevronDown);
+export const OfflineIcon = wrap(WifiOff);
+export const UploadIcon = wrap(Upload);

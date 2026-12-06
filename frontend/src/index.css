@@ -1,30 +1,184 @@
 @import "tailwindcss";
 
-/* Direction A « Instrumentation », version claire (inspirée ANSI/ISA-101) :
-   fond gris neutre, la couleur ne sert qu'à signaler l'anormal.
-   Contrastes WCAG calculés sur la surface #F4F5F6 : ink 16,2:1, muted 7,4:1,
-   accent 7,6:1, ok 6,1:1, defect 5,5:1 (blanc sur defect 6,0:1), fault 8,5:1.
-   graph (#8A9099, 2,95:1) est réservé aux éléments graphiques, jamais au texte. */
+/* Direction « Inspection intelligente » d'après la maquette du 6 décembre 2026 : bleu nuit, lueurs bleues.
+   Thème sombre par défaut ; [data-theme="present"] = version claire très contrastée pour la projection.
+   Couleurs de sens : vert = saine, orange « fusion » = défectueuse, violet clair = erreur système, bleu = interface.
+   Couleurs de famille (cartes méthode) : bleu = baseline / PatchCore, violet = CutPaste, ambre = ResNet18 supervisé.
+   Contrastes WCAG (sombre, sur #0b1730) : ink 15,3 · muted 7,0 · accent 7,0 · ok 9,3 · defect 7,6 · fault 8,6 ·
+   violet 6,7 · ambre 10,7 · blanc sur bouton 5,2. graph et line : éléments graphiques seulement. */
+
+:root {
+  --app: #060d1c;
+  --surface: #0b1730;
+  --surface-2: #0f1e3c;
+  --ink: #e8eefc;
+  --muted: #8fa3c7;
+  --line: #1d2f55;
+  --line-soft: #142441;
+  --graph: #3a5280;
+  --accent: #60a5fa;
+  --accent-strong: #2563eb;
+  --accent-soft: #0f2550;
+  --on-accent: #ffffff;
+  --ok: #34d399;
+  --ok-soft: #0b2a24;
+  --defect: #ff8a3d;
+  --defect-soft: #2c1a10;
+  --on-defect: #0a0f1a;
+  --fault: #c4a5ff;
+  --fault-soft: #1f1836;
+  --fault-ink: #ddd0ff;
+  --violet: #c084fc;
+  --amber: #fbbf24;
+  --glow: 0 0 0 1px rgb(96 165 250 / 0.08), 0 8px 32px rgb(37 99 235 / 0.18);
+  --glow-strong: 0 0 24px rgb(59 130 246 / 0.55);
+  --backdrop: radial-gradient(1200px 600px at 70% -10%, rgb(37 99 235 / 0.16), transparent 60%),
+    radial-gradient(800px 500px at -10% 110%, rgb(37 99 235 / 0.12), transparent 60%);
+  color-scheme: dark;
+}
+
+/* Mode présentation : fond clair, contrastes renforcés, texte plus grand, effets lumineux coupés. */
+[data-theme="present"] {
+  --app: #e3e6e9;
+  --surface: #f6f7f8;
+  --surface-2: #eceef1;
+  --ink: #0f1216;
+  --muted: #3e454d;
+  --line: #9aa3ad;
+  --line-soft: #cfd5db;
+  --graph: #7a838d;
+  --accent: #0b4a8f;
+  --accent-strong: #0b4a8f;
+  --accent-soft: #e2ecf7;
+  --on-accent: #ffffff;
+  --ok: #0a6b3f;
+  --ok-soft: #e3f3ea;
+  --defect: #a8360a;
+  --defect-soft: #fbe9e1;
+  --on-defect: #ffffff;
+  --fault: #5a2a8c;
+  --fault-soft: #efe6f8;
+  --fault-ink: #3a1b5e;
+  --violet: #6b21a8;
+  --amber: #8a5a00;
+  --glow: none;
+  --glow-strong: none;
+  --backdrop: none;
+  color-scheme: light;
+  font-size: 112.5%;
+}
+
+@theme inline {
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-graph: var(--graph);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-defect: var(--defect);
+  --color-defect-soft: var(--defect-soft);
+  --color-on-defect: var(--on-defect);
+  --color-fault: var(--fault);
+  --color-fault-soft: var(--fault-soft);
+  --color-fault-ink: var(--fault-ink);
+  --color-violet: var(--violet);
+  --color-amber: var(--amber);
+  --shadow-glow: var(--glow);
+  --shadow-glow-strong: var(--glow-strong);
+}
+
 @theme {
-  --color-app: #e3e6e9;
-  --color-surface: #f4f5f6;
-  --color-ink: #16191d;
-  --color-muted: #4a515a;
-  --color-line: #c3c8ce;
-  --color-line-soft: #d5d9de;
-  --color-graph: #8a9099;
-
-  --color-accent: #1f4e8c;
-  --color-accent-soft: #eaf0f8;
-  --color-ok: #0b6670;
-  --color-ok-soft: #e6f2f3;
-  --color-defect: #b23a07;
-  --color-defect-soft: #fbede6;
-  --color-fault: #5e2e91;
-  --color-fault-soft: #f1eaf7;
-  --color-fault-ink: #3e1d63;
-
   /* IBM Plex, servie en local par @fontsource (importée dans main.jsx). */
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --animate-scan: scan 1.8s ease-in-out infinite;
+  --animate-blink: blink 1.2s steps(2, start) infinite;
+
+  @keyframes scan {
+    0% {
+      top: 0%;
+    }
+    50% {
+      top: 100%;
+    }
+    100% {
+      top: 0%;
+    }
+  }
+  @keyframes blink {
+    to {
+      opacity: 0.25;
+    }
+  }
+}
+
+body {
+  background: var(--backdrop), var(--app);
+  background-attachment: fixed;
+}
+
+/* Fond « plan technique » discret pour les zones d'image. */
+.blueprint {
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Écrans peu hauts (portable, zoom Windows 125–150 %) : la barre latérale se compacte. */
+@custom-variant short (@media (max-height: 860px));
+
+/* Barre de défilement discrète (barre latérale, si l'écran est vraiment trop bas). */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Barre latérale : bleu nuit avec un léger halo, comme la maquette. */
+.sidebar {
+  background:
+    radial-gradient(260px 220px at 50% 8%, rgb(37 99 235 / 0.14), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent), var(--app));
+}
+
+/* Élément actif de la navigation : dégradé bleu lumineux. */
+.nav-active {
+  background: linear-gradient(135deg, #3b8bff 0%, #1f5fe6 60%, #1b4fc4 100%);
+  box-shadow: 0 0 0 1px rgb(147 197 253 / 0.35) inset, 0 8px 28px rgb(37 99 235 / 0.55);
+}
+
+/* En-tête fixe : le contenu défile dessous. */
+.topbar {
+  background: color-mix(in srgb, var(--app) 82%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+/* Cartes : léger dégradé et bordure lumineuse. */
+.card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 90%, transparent), var(--surface));
+  border: 1px solid var(--line);
+  box-shadow: var(--glow);
+}
+
+[data-theme="present"] .sidebar,
+[data-theme="present"] .card {
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan,
+  .animate-blink,
+  .animate-ping,
+  .animate-pulse {
+    animation: none;
+  }
 }
