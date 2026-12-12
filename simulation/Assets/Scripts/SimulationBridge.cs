@@ -23,20 +23,40 @@ public class SimulationBridge : MonoBehaviour
     [Tooltip("Point d'apparition, au début du tapis.")]
     public Transform spawnPoint;
 
+    [Tooltip("Rayon et épaisseur de la pièce (m), pour la poser dans les bacs.")]
+    public float pieceRadius = 0.125f;
+    public float pieceThickness = 0.05f;
+
     [Header("Tapis (axe X)")]
-    [Tooltip("Position X du poste caméra, où la pièce s'arrête.")]
+    [Tooltip("Position X du poste d'inspection, où la pièce s'arrête.")]
     public float cameraX = 0f;
-    [Tooltip("Position X de la fin du tapis.")]
-    public float conveyorEndX = 4f;
-    [Tooltip("Vitesse du tapis, en unités par seconde.")]
-    public float Speed = 1.5f;
+    [Tooltip("Position X où une pièce acceptée quitte le tapis et tombe dans le bac de sortie.")]
+    public float conveyorEndX = 2f;
+    [Tooltip("Vitesse du tapis (m/s).")]
+    public float Speed = 0.6f;
+    [Tooltip("Intérieur du bac de sortie (pièces acceptées).")]
+    public Bounds exitBin;
 
     [Header("Éjection")]
     [Tooltip("Direction dans laquelle une pièce rejetée est poussée.")]
-    public Vector3 ejectDirection = new Vector3(0f, 0f, -1f);
-    public float ejectDistance = 2f;
-    [Tooltip("Optionnel : le poussoir, qui avance quand une pièce est rejetée.")]
+    public Vector3 ejectDirection = new Vector3(0f, 0f, 1f);
+    [Tooltip("Distance de poussée : la pièce dépasse alors le rail et tombe.")]
+    public float ejectDistance = 0.345f;
+    [Tooltip("Jeu entre la plaque au repos et la pièce : la plaque le parcourt avant de pousser.")]
+    public float ejectGap = 0.0225f;
+    [Tooltip("Vitesse de la plaque de l'éjecteur (m/s).")]
+    public float ejectSpeed = 1.2f;
+    [Tooltip("Plaque et tige de l'éjecteur (seule partie mobile).")]
     public Transform ejector;
+    [Tooltip("Intérieur du bac de rejet.")]
+    public Bounds rejectBin;
+
+    [Header("Poste d'inspection")]
+    [Tooltip("Anneau lumineux autour de l'objectif : allumé pendant l'analyse.")]
+    public Renderer ringLight;
+    public Material ringOn, ringOff;
+    [Tooltip("Tache de lumière sur le tapis, allumée avec l'anneau.")]
+    public Renderer spotLight;
 
     ConveyorPiece current;  // une seule pièce à la fois : la chaîne attend la décision de l'API
 
@@ -56,7 +76,7 @@ public class SimulationBridge : MonoBehaviour
     {
         if (current != null) return;  // la pièce précédente n'est pas terminée
         current = Instantiate(piecePrefab, spawnPoint.position, spawnPoint.rotation);
-        current.Init(this, cameraX, conveyorEndX, ejectDirection, ejectDistance);
+        current.Init(this);
         current.LoadPhoto(photoUrl);
     }
 
@@ -64,6 +84,7 @@ public class SimulationBridge : MonoBehaviour
     public void Verdict(string decision)
     {
         if (current == null || current.CurrentState != ConveyorPiece.State.WaitingVerdict) return;
+        SetRing(false);
         bool defective = decision == "defective";
         if (defective && ejector != null) StartCoroutine(Push());
         current.ApplyVerdict(defective);
@@ -72,12 +93,22 @@ public class SimulationBridge : MonoBehaviour
     public void SetSpeed(string value)
     {
         if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0f)
-            Speed = Mathf.Clamp(v, 0.2f, 6f);
+            Speed = Mathf.Clamp(v, 0.1f, 1.5f);
     }
 
     // ---- Appelées par ConveyorPiece ------------------------------------------------------------------
 
-    public void OnPieceAtCamera(ConveyorPiece piece) => CastingLabEmit("PieceAtCamera", "");
+    public void OnPieceAtCamera(ConveyorPiece piece)
+    {
+        SetRing(true);  // « analyse en cours », sans couleur de décision
+        CastingLabEmit("PieceAtCamera", "");
+    }
+
+    void SetRing(bool on)
+    {
+        if (ringLight != null) ringLight.sharedMaterial = on ? ringOn : ringOff;
+        if (spotLight != null) spotLight.enabled = on;
+    }
 
     public void OnPhotoError(ConveyorPiece piece, string error) => CastingLabEmit("PhotoError", error ?? "");
 
@@ -89,12 +120,17 @@ public class SimulationBridge : MonoBehaviour
 
     // ---- Animation du poussoir -----------------------------------------------------------------------
 
+    /// <summary>La plaque avance à la même vitesse que la pièce poussée, puis revient plus lentement.</summary>
     System.Collections.IEnumerator Push()
     {
         Vector3 rest = ejector.position;  // coordonnées monde : fonctionne avec ou sans objet parent
-        Vector3 forward = rest + ejectDirection.normalized * 0.6f;
-        for (float t = 0f; t < 1f; t += Time.deltaTime * 4f) { ejector.position = Vector3.Lerp(rest, forward, t); yield return null; }
-        for (float t = 0f; t < 1f; t += Time.deltaTime * 2f) { ejector.position = Vector3.Lerp(forward, rest, t); yield return null; }
+        float travel = ejectGap + ejectDistance;
+        Vector3 forward = rest + ejectDirection.normalized * travel;
+        float duration = travel / ejectSpeed;
+        for (float t = 0f; t < 1f; t += Time.deltaTime / duration) { ejector.position = Vector3.Lerp(rest, forward, t); yield return null; }
+        ejector.position = forward;
+        yield return new WaitForSeconds(0.15f);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / (2f * duration)) { ejector.position = Vector3.Lerp(forward, rest, t); yield return null; }
         ejector.position = rest;
     }
 

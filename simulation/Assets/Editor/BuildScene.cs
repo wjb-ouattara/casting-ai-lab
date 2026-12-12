@@ -14,17 +14,25 @@ public static class BuildScene
     const string PrefabPath = "Assets/Prefabs/Piece.prefab";
     const string MaterialsDir = "Assets/Materials";
 
-    // Cotes du prototype (unités Unity ≈ mètres). Le tapis suit l'axe X ; le poste caméra est en X = 0.
-    const float ConveyorLength = 10f, ConveyorWidth = 1.5f, ConveyorHeight = 0.2f;
-    const float PieceDiameter = 1.2f, PieceThickness = 0.2f;
+    // Échelle réelle (mètres). Le tapis suit l'axe X, son dessus est en Y = 0 ; le poste d'inspection est en X = 0.
+    // HYPOTHÈSE : Ø 25 cm pour les roues de pompe du dataset (taille réelle non trouvée) ; réglable ici seulement.
+    const float PieceDiameter = 0.25f, PieceThickness = 0.05f;
     const string FaceMeshPath = "Assets/Meshes/DisquePhoto.asset";
     // Rayon du cercle découpé dans la photo, en fraction de sa largeur : 0,5 = cercle inscrit entier.
     // Ne pas réduire sans vérifier : les pièces sont ovales et les défauts sont souvent sur le bord.
     const float PhotoRadius = 0.5f;
 
     // Caméra de la scène (réglée sur les captures de CaptureScene).
-    static readonly Vector3 CameraPosition = new Vector3(0f, 2.6f, -4.4f);
-    const float CameraPitch = 22f, CameraFov = 46f;
+    // Vue de trois quarts (comme une photo de produit) : on lit la longueur du tapis et la potence de profil.
+    // Assez haute pour voir l'intérieur du bac de rejet, assez basse pour garder le fond de l'atelier.
+    static readonly Vector3 CameraPosition = new Vector3(-0.75f, 0.75f, -0.95f);
+    static readonly Vector3 CameraTarget = new Vector3(0.10f, 0.20f, 0.20f);
+    const float CameraFov = 50f;
+
+    // Ombres : distance courte = ombres fines (la résolution n'est plus étalée sur 50 m). Lissage des bords :
+    // MSAA 2x, à repasser à 1 si la scène saccade sur le GPU intégré.
+    const float ShadowDistance = 6f;
+    const int Msaa = 2;
 
     [MenuItem("Casting AI Lab/Construire la scène")]
     public static void Build()
@@ -38,28 +46,26 @@ public static class BuildScene
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-            var conveyorMat = MakeMaterial("Tapis", new Color(0.18f, 0.19f, 0.21f));
+            var beltMat = MakeMaterial("Tapis", new Color(0.16f, 0.17f, 0.19f), smoothness: 0.2f);
             var pieceMat = MakeMaterial("Piece", new Color(0.35f, 0.36f, 0.38f), metallic: 0.8f, smoothness: 0.5f);
             var faceMat = MakeUnlitMaterial("Face", new Color(0.55f, 0.56f, 0.58f));  // gris tant que la photo n'est pas chargée
-            // Gris acier et bleu acier : le vert et l'orange sont réservés aux décisions de la plateforme.
-            var ejectorMat = MakeMaterial("Ejecteur", new Color(0.45f, 0.48f, 0.52f), metallic: 0.6f, smoothness: 0.45f);
-            var stationMat = MakeMaterial("PosteCamera", new Color(0.043f, 0.290f, 0.561f));
+            // Acier, gris et bleu acier : le vert et l'orange sont réservés aux décisions de la plateforme.
+            var steel = MakeMaterial("Ejecteur", new Color(0.56f, 0.59f, 0.63f), metallic: 0.6f, smoothness: 0.45f);
+            var steelDark = MakeMaterial("AcierSombre", new Color(0.30f, 0.32f, 0.35f), metallic: 0.5f, smoothness: 0.4f);
+            var accent = MakeMaterial("PosteCamera", new Color(0.043f, 0.290f, 0.561f), smoothness: 0.35f);
 
             BuildDecor.Build();
-
-            float top = ConveyorHeight / 2f;  // le tapis est centré en Y = 0
-            Box("Tapis", new Vector3(0, 0, 0), new Vector3(ConveyorLength, ConveyorHeight, ConveyorWidth), conveyorMat);
-            var ejector = Box("Ejecteur", new Vector3(0, top + 0.2f, ConveyorWidth / 2f + 0.35f), new Vector3(0.3f, 0.4f, 0.6f), ejectorMat);
-            Box("PosteCamera", new Vector3(0, 1.5f, 0), new Vector3(0.4f, 0.3f, 0.4f), stationMat);
+            var line = BuildLine.Build(beltMat, steel, steelDark, accent, PieceDiameter / 2f);
 
             var spawn = new GameObject("SpawnPoint").transform;
-            spawn.position = new Vector3(-ConveyorLength / 2f + 0.5f, top + PieceThickness / 2f, 0);
+            spawn.position = new Vector3(-BuildLine.BeltLength / 2f + 0.2f, PieceThickness / 2f, 0);
 
             var prefab = MakePiecePrefab(pieceMat, faceMat);
 
             var cam = Camera.main;
             // Compromis : assez plongeante pour lire la photo de la pièce, assez horizontale pour voir le fond de l'atelier.
-            cam.transform.SetPositionAndRotation(CameraPosition, Quaternion.Euler(CameraPitch, 0, 0));
+            cam.transform.position = CameraPosition;
+            cam.transform.LookAt(CameraTarget);
             cam.fieldOfView = CameraFov;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = BuildDecor.Background;
@@ -67,10 +73,24 @@ public static class BuildScene
             var bridge = new GameObject("SimulationBridge").AddComponent<SimulationBridge>();
             bridge.piecePrefab = prefab;
             bridge.spawnPoint = spawn;
-            bridge.ejector = ejector;
+            bridge.pieceRadius = PieceDiameter / 2f;
+            bridge.pieceThickness = PieceThickness;
             bridge.cameraX = 0f;
-            bridge.conveyorEndX = ConveyorLength / 2f - 0.5f;
-            bridge.ejectDirection = new Vector3(0, 0, -1f);  // le poussoir est côté +Z : il pousse vers -Z
+            bridge.conveyorEndX = BuildLine.BeltLength / 2f + 0.06f;  // la pièce déborde un peu avant de basculer
+            bridge.Speed = 0.6f;
+            bridge.exitBin = line.exitBin;
+            bridge.ejectDirection = new Vector3(0, 0, 1f);  // l'éjecteur est à l'avant : il pousse vers l'arrière
+            bridge.ejectDistance = line.pusherTravel;
+            bridge.ejectGap = line.pusherGap;
+            bridge.ejectSpeed = 1.2f;
+            bridge.ejector = line.pusher;
+            bridge.rejectBin = line.rejectBin;
+            bridge.ringLight = line.ring;
+            bridge.ringOn = line.ringOn;
+            bridge.ringOff = line.ringOff;
+            bridge.spotLight = line.spot;
+
+            ConfigureRendering();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -85,14 +105,16 @@ public static class BuildScene
         }
     }
 
-    static Transform Box(string name, Vector3 position, Vector3 scale, Material mat)
+    /// <summary>Distance des ombres et lissage des bords, pour tous les niveaux de qualité (l'export web utilise « Mobile »).</summary>
+    static void ConfigureRendering()
     {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        go.name = name;
-        go.transform.position = position;
-        go.transform.localScale = scale;
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        return go.transform;
+        for (int i = 0; i < QualitySettings.count; i++)
+        {
+            if (QualitySettings.GetRenderPipelineAssetAt(i) is not UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp) continue;
+            urp.shadowDistance = ShadowDistance;
+            urp.msaaSampleCount = Msaa;
+            EditorUtility.SetDirty(urp);
+        }
     }
 
     static ConveyorPiece MakePiecePrefab(Material bodyMat, Material faceMat)

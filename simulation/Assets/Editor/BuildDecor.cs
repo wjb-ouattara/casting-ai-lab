@@ -21,6 +21,7 @@ public static class BuildDecor
     const float BackWallZ = 9f;            // face intérieure du mur du fond
     const float FrontZ = -12f;             // le sol s'étend derrière la caméra
     const float WallHeight = 8f;
+    const float HazardLength = 5.5f;       // bandes de sécurité autour de la chaîne (tapis de 4 m)
 
     // Palette de l'atelier clair (gris, blanc cassé, acier) + bleu acier de la plateforme (#0b4a8f).
     static readonly Color Concrete = new Color(0.60f, 0.61f, 0.62f);
@@ -157,10 +158,10 @@ public static class BuildDecor
     static void FloorMarkings(Material hazard, Material yellow)
     {
         const float y = FloorY + 0.002f;
-        // Bandes jaunes et noires qui délimitent la zone de la chaîne (de part et d'autre du tapis).
-        foreach (float z in new[] { 2.6f, -3.0f })
+        // Bandes jaunes et noires qui délimitent la zone de la chaîne (devant le tapis, derrière la potence).
+        foreach (float z in new[] { 1.05f, -0.75f })
         {
-            var strip = Quad("Marquage_Securite", new Vector3(0, y, z), new Vector3(17f, 0.18f, 1f), hazard);
+            var strip = Quad("Marquage_Securite", new Vector3(0, y, z), new Vector3(HazardLength, 0.10f, 1f), hazard);
             strip.localRotation = Quaternion.Euler(90f, 0f, 0f);  // à plat, face vers le haut
         }
         // Allée piétonne le long du mur du fond.
@@ -187,7 +188,7 @@ public static class BuildDecor
 
         var mat = BuildScene.MakeMaterial("Decor_Securite", Color.white, smoothness: 0.3f);
         mat.SetTexture("_BaseMap", tex);
-        mat.SetTextureScale("_BaseMap", new Vector2(17f / 0.36f, 1f));  // une rayure toutes les ~18 cm
+        mat.SetTextureScale("_BaseMap", new Vector2(HazardLength / 0.20f, 1f));  // une rayure toutes les ~10 cm
         EditorUtility.SetDirty(mat);
         return mat;
     }

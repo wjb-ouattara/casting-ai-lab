@@ -25,7 +25,19 @@ public static class CaptureScene
         var bridge = Object.FindAnyObjectByType<SimulationBridge>();
         var piece = (ConveyorPiece)PrefabUtility.InstantiatePrefab(bridge.piecePrefab);
         var spawn = bridge.spawnPoint.position;
-        piece.transform.position = new Vector3(bridge.cameraX, spawn.y, spawn.z);
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-captureRejected") >= 0)
+        {
+            // Pièce au fond du bac de rejet (après éjection).
+            var bin = bridge.rejectBin;
+            piece.transform.position = new Vector3(bin.center.x, bin.min.y + bridge.pieceThickness / 2f, bin.center.z);
+        }
+        else
+        {
+            // Pièce sous le poste d'inspection, anneau allumé : l'état « analyse en cours ».
+            piece.transform.position = new Vector3(bridge.cameraX, spawn.y, spawn.z);
+            if (bridge.ringLight != null) bridge.ringLight.sharedMaterial = bridge.ringOn;
+            if (bridge.spotLight != null) bridge.spotLight.enabled = true;
+        }
 
         if (photo != null)
         {
