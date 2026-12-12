@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
 from pydantic import BaseModel
 
+from casting_lab.api import simulation
 from casting_lab.core.registry import LoadedMethod, load_methods
 
 log = logging.getLogger(__name__)
@@ -42,8 +43,10 @@ def results_dir() -> Path:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     METHODS.update(load_methods(artifacts_dir()))
+    simulation.load_test_set()
     yield
     METHODS.clear()
+    simulation.unload()
 
 
 app = FastAPI(title="CASTING AI LAB API", version="0.1.0", lifespan=lifespan)
@@ -206,7 +209,12 @@ async def inspect(file: UploadFile = File(...)) -> InspectOut:
     # DecompressionBombError, une image aux dimensions démesurées.
     except (OSError, Image.DecompressionBombError):
         raise HTTPException(status_code=400, detail="Fichier image illisible ou incomplet.")
+    return InspectOut(filename=file.filename or "image", width=image.width, height=image.height,
+                      results=run_methods(image))
 
+
+def run_methods(image: Image.Image) -> list[ResultOut]:
+    """Fait noter l'image par chaque méthode chargée ; une méthode qui échoue n'empêche pas les autres."""
     results = []
     for name, m in METHODS.items():
         t0 = time.perf_counter()
@@ -228,4 +236,7 @@ async def inspect(file: UploadFile = File(...)) -> InspectOut:
             decision = "defective" if score >= m.threshold else "ok"
         results.append(ResultOut(method=name, score=score, threshold=m.threshold, decision=decision, inference_ms=ms,
                                  val_ok_percentile=percentile_in(m.val_ok_scores, score)))
-    return InspectOut(filename=file.filename or "image", width=image.width, height=image.height, results=results)
+    return results
+
+
+app.include_router(simulation.build_router(run_methods, ResultOut))
