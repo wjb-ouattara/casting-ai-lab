@@ -1,6 +1,6 @@
 import logo from "../assets/logo.png";
 import robot from "../assets/sidebar-robot.png";
-import { AlertIcon, BarsIcon, BoltIcon, GearIcon, InfoIcon, ReportIcon, SearchIcon, SparkleIcon } from "./icons";
+import { AlertIcon, BarsIcon, BoltIcon, FactoryIcon, GearIcon, InfoIcon, ReportIcon, SearchIcon, SparkleIcon } from "./icons";
 
 export const NAV = [
   { id: "A", label: "Inspection", Icon: SearchIcon },
@@ -8,6 +8,7 @@ export const NAV = [
   { id: "C", label: "Few-shot", Icon: BoltIcon },
   { id: "D", label: "Erreurs", Icon: AlertIcon },
   { id: "E", label: "Rapport", Icon: ReportIcon },
+  { id: "simulation", label: "Simulation", Icon: FactoryIcon },
 ];
 export const NAV_EXTRA = [
   { id: "parametres", label: "Paramètres", Icon: GearIcon },

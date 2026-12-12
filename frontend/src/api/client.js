@@ -15,6 +15,12 @@ export const getMethods = () => request("/methods");
 export const getResults = () => request("/results");
 export const getSystem = () => request("/system");
 
+// Simulation : vraies photos du jeu de test figé, analysées en direct par l'API.
+export const getSimulationStatus = () => request("/simulation/status");
+export const getSimulationSample = (label = "any") => request(`/simulation/sample?label=${label}`);
+export const inspectSimulationSample = (id) => request(`/simulation/inspect/${id}`, { method: "POST" });
+export const simulationImageUrl = (id) => `/api/simulation/image/${id}`;
+
 export function inspectImage(file) {
   const form = new FormData();
   form.append("file", file);

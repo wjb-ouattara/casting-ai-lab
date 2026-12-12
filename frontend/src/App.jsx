@@ -5,6 +5,7 @@ import InspectionPage from "./components/InspectionPage";
 import KpiCards from "./components/KpiCards";
 import ModulePlaceholder from "./components/ModulePlaceholder";
 import SettingsPage from "./components/SettingsPage";
+import SimulationPage from "./components/SimulationPage";
 import Sidebar, { NAV, NAV_EXTRA } from "./components/Sidebar";
 import { MoonIcon, OfflineIcon, SunIcon } from "./components/icons";
 
@@ -17,6 +18,7 @@ const TITLES = {
   C: ["Few-shot", "Combien de défauts réels faut-il au modèle supervisé ?"],
   D: ["Analyse d'erreurs", "Faux positifs, faux négatifs et désaccords entre méthodes"],
   E: ["Rapport", "Synthèse des résultats"],
+  simulation: ["Simulation", "Chaîne d'inspection : vraies photos du test, analysées en direct"],
   parametres: ["Paramètres", "Affichage, connexion à l'API et session"],
   apropos: ["À propos", "Le projet, l'équipe et les méthodes"],
 };
@@ -196,7 +198,8 @@ export default function App() {
               <InspectionPage methods={methods} apiUp={apiUp} session={session} />
             </>
           )}
-          {module && page !== "A" && <ModulePlaceholder module={module} />}
+          {module && page !== "A" && page !== "simulation" && <ModulePlaceholder module={module} />}
+          {page === "simulation" && <SimulationPage methods={methods} apiUp={apiUp} />}
           {page === "parametres" && (
             <SettingsPage present={present} setPresent={setPresent} apiUp={apiUp} methods={methods} results={results}
                           onCheck={checkHealth} session={session} initials={initials} setInitials={setInitials} />

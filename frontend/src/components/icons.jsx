@@ -2,6 +2,7 @@
 // changer d'icône ne demande de modifier que ce fichier. Taille par défaut 18 px, surchargeable par width/height.
 import {
   AlignLeft, Atom, Box, ChartColumn, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Clock, Database,
+  Factory, Pause,
   FileText, Image, Info, Layers, Lightbulb, Maximize, Minus, Moon, Network, PanelTop, Play, Plus, Scan, ScanQrCode,
   Search, Settings, ShieldCheck, Sparkles, Split, Sun, Timer, TriangleAlert, Upload, WifiOff, Zap,
 } from "lucide-react";
@@ -41,6 +42,8 @@ export const QuestionIcon = wrap(CircleHelp);
 export const BulbIcon = wrap(Lightbulb);
 export const ImageIcon = wrap(Image);
 export const PlayIcon = wrap(Play);
+export const PauseIcon = wrap(Pause);
+export const FactoryIcon = wrap(Factory);
 export const MinusIcon = wrap(Minus);
 export const PlusIcon = wrap(Plus);
 export const ExpandIcon = wrap(Maximize);
