@@ -1,0 +1,175 @@
+{
+  "methods": [
+    "baseline-resnet18-maha",
+    "cutpaste-cutpaste",
+    "cutpaste-scar"
+  ],
+  "observed": {
+    "baseline-resnet18-maha": {
+      "auroc": 0.823803893416663,
+      "pr_auc": 0.8373440110463425,
+      "recall": 0.21105527638190955,
+      "fpr": 0.0350140056022409
+    },
+    "cutpaste-cutpaste": {
+      "auroc": 0.9826640203820222,
+      "pr_auc": 0.9878561333019036,
+      "recall": 0.9618090452261306,
+      "fpr": 0.11064425770308123
+    },
+    "cutpaste-scar": {
+      "auroc": 0.9332854749940177,
+      "pr_auc": 0.9415194583056645,
+      "recall": 0.8482412060301507,
+      "fpr": 0.08543417366946779
+    }
+  },
+  "pairs": [
+    {
+      "a": "baseline-resnet18-maha",
+      "b": "cutpaste-cutpaste",
+      "difference": "b - a",
+      "metrics": {
+        "auroc": {
+          "observed": 0.15886012696535912,
+          "ci": [
+            0.04532744001406086,
+            0.489752342786654
+          ],
+          "share_b_greater": 1.0,
+          "share_equal": 0.0
+        },
+        "pr_auc": {
+          "observed": 0.1505121222555611,
+          "ci": [
+            0.04867675049818056,
+            0.2655192304855608
+          ],
+          "share_b_greater": 1.0,
+          "share_equal": 0.0
+        },
+        "recall": {
+          "observed": 0.7507537688442211,
+          "ci": [
+            0.040281470821871085,
+            0.8595417588722236
+          ],
+          "share_b_greater": 1.0,
+          "share_equal": 0.0
+        },
+        "fpr": {
+          "observed": 0.07563025210084033,
+          "ci": [
+            -0.12490252109817314,
+            0.2655650031742275
+          ],
+          "share_b_greater": 0.934,
+          "share_equal": 0.004
+        }
+      }
+    },
+    {
+      "a": "baseline-resnet18-maha",
+      "b": "cutpaste-scar",
+      "difference": "b - a",
+      "metrics": {
+        "auroc": {
+          "observed": 0.10948158157735466,
+          "ci": [
+            0.017205343723815603,
+            0.3805887063000435
+          ],
+          "share_b_greater": 0.999,
+          "share_equal": 0.0
+        },
+        "pr_auc": {
+          "observed": 0.10417544725932204,
+          "ci": [
+            0.018203608151333265,
+            0.20643343239285034
+          ],
+          "share_b_greater": 1.0,
+          "share_equal": 0.0
+        },
+        "recall": {
+          "observed": 0.6371859296482412,
+          "ci": [
+            0.014679440034490662,
+            0.7801314968916261
+          ],
+          "share_b_greater": 0.996,
+          "share_equal": 0.003
+        },
+        "fpr": {
+          "observed": 0.05042016806722689,
+          "ci": [
+            -0.21441029900332226,
+            0.2750937960004313
+          ],
+          "share_b_greater": 0.844,
+          "share_equal": 0.011
+        }
+      }
+    },
+    {
+      "a": "cutpaste-cutpaste",
+      "b": "cutpaste-scar",
+      "difference": "b - a",
+      "metrics": {
+        "auroc": {
+          "observed": -0.04937854538800446,
+          "ci": [
+            -0.18758640064472884,
+            -0.00456701081949076
+          ],
+          "share_b_greater": 0.003,
+          "share_equal": 0.0
+        },
+        "pr_auc": {
+          "observed": -0.04633667499623906,
+          "ci": [
+            -0.1271371801397747,
+            -0.0012426481058717932
+          ],
+          "share_b_greater": 0.004,
+          "share_equal": 0.0
+        },
+        "recall": {
+          "observed": -0.1135678391959799,
+          "ci": [
+            -0.332157886216882,
+            -0.010202126247239958
+          ],
+          "share_b_greater": 0.0,
+          "share_equal": 0.001
+        },
+        "fpr": {
+          "observed": -0.02521008403361344,
+          "ci": [
+            -0.2643396887579067,
+            0.15813857966738212
+          ],
+          "share_b_greater": 0.361,
+          "share_equal": 0.007
+        }
+      }
+    }
+  ],
+  "n_boot": 1000,
+  "seed": 2026,
+  "platform_fpr": 0.05,
+  "alpha_global": 0.05,
+  "n_pairs": 3,
+  "ci_level_per_pair": 0.9833333333333333,
+  "correction": "Bonferroni",
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_ok_groups": 50,
+    "test_ok_effective_groups": 4.2,
+    "test_def_images": 995,
+    "test_def_groups": 78
+  }
+}
