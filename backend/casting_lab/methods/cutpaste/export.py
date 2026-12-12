@@ -1,6 +1,6 @@
 """Après l'entraînement : gaussienne sur Train-OK, scores, évaluation et export pour la plateforme (CPU local).
 
-Lancer depuis backend/, après avoir copié la sortie Kaggle (weights.pt, training_log.csv, run_config.json) :
+Lancer depuis backend/, après avoir copié la sortie de Colab (weights.pt, training_log.csv, run_config.json) :
     python -m casting_lab.methods.cutpaste.export --run chemin/vers/cutpaste-run
 
 Produit :

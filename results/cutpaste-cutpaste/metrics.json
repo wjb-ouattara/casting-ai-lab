@@ -1,0 +1,90 @@
+{
+  "method": "cutpaste-cutpaste",
+  "main_fpr": 0.05,
+  "thresholds": {
+    "0.01": 55.17592254893705,
+    "0.05": 43.15793313684874
+  },
+  "ranking": {
+    "auroc": 0.9826640203820222,
+    "pr_auc": 0.9878561333019036,
+    "prevalence": 0.5822118197776478
+  },
+  "at_threshold": {
+    "0.01": {
+      "tp": 898,
+      "fp": 42,
+      "tn": 672,
+      "fn": 97,
+      "recall_tpr": 0.9025125628140703,
+      "fpr": 0.058823529411764705,
+      "precision": 0.9553191489361702,
+      "f1": 0.9281653746770026,
+      "val_ok_fpr": 0.011682242990654205
+    },
+    "0.05": {
+      "tp": 957,
+      "fp": 79,
+      "tn": 635,
+      "fn": 38,
+      "recall_tpr": 0.9618090452261306,
+      "fpr": 0.11064425770308123,
+      "precision": 0.9237451737451737,
+      "f1": 0.9423929098966026,
+      "val_ok_fpr": 0.0514018691588785
+    }
+  },
+  "ci95_group_bootstrap": {
+    "auroc": [
+      0.9556216773833487,
+      0.9931423118511562
+    ],
+    "pr_auc": [
+      0.9757425727632614,
+      0.9965098502999603
+    ],
+    "recall_tpr@0.01": [
+      0.7004909599423805,
+      0.9934885951597943
+    ],
+    "fpr@0.01": [
+      0.003055701384998386,
+      0.3038301203966299
+    ],
+    "recall_tpr@0.05": [
+      0.8880126452494874,
+      0.9990884229717412
+    ],
+    "fpr@0.05": [
+      0.024902663007419026,
+      0.5456487232574184
+    ]
+  },
+  "n_boot": 1000,
+  "seed": 2026,
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_def_images": 995,
+    "test_ok_groups": 50,
+    "test_def_groups": 78,
+    "test_ok_effective_groups": 4.2
+  },
+  "variante": "cutpaste",
+  "graine_entrainement": 2026,
+  "weights_md5": "ab959c9d27db84beb3ee984176dcd091",
+  "n_train": 2428,
+  "shrinkage_ledoit_wolf": 0.002557679860443452,
+  "latence_inference": {
+    "median_ms": 29.8,
+    "p90_ms": 34.6,
+    "n_images": 50,
+    "batch": 1,
+    "warmup": 10,
+    "device": "cpu",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "controle_rechargement_ecart_max": 0.0
+}

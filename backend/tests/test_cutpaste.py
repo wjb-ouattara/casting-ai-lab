@@ -72,6 +72,35 @@ def tiny_dataset(tmp_path):
     return raw, tmp_path / "splits"
 
 
+def test_resume_after_interruption_keeps_log_consistent(tiny_dataset, tmp_path, monkeypatch):
+    """Coupure de session (Colab) entre deux checkpoints : le journal ne doit contenir ni doublon ni trou."""
+    raw, splits_dir = tiny_dataset
+    out = tmp_path / "run"
+    common = ["--variant", "cutpaste", "--raw", str(raw), "--splits-dir", str(splits_dir), "--out", str(out),
+              "--steps-per-epoch", "1", "--batch", "4", "--monitor-every", "1", "--checkpoint-every", "2",
+              "--workers", "0", "--no-pretrained", "--epochs", "4"]
+    real_monitor, calls = train_mod.monitor, []
+
+    def crashing_monitor(*args):
+        calls.append(1)
+        if len(calls) == 4:  # époques 1 à 3 journalisées, checkpoint à l'époque 2, coupure pendant l'époque 4
+            raise KeyboardInterrupt("coupure simulée")
+        return real_monitor(*args)
+
+    monkeypatch.setattr(train_mod, "monitor", crashing_monitor)
+    with pytest.raises(KeyboardInterrupt):
+        train_mod.main(common)
+    assert [r["epoch"] for r in csv.DictReader(open(out / "training_log.csv", encoding="utf-8"))] == ["1", "2", "3"]
+    assert not (out / "weights.pt").exists()
+
+    monkeypatch.setattr(train_mod, "monitor", real_monitor)
+    train_mod.main(common)  # reprend à l'époque 2 : la ligne 3 est retirée puis recalculée
+    rows = list(csv.DictReader(open(out / "training_log.csv", encoding="utf-8")))
+    assert [r["epoch"] for r in rows] == ["1", "2", "3", "4"]
+    assert (out / "weights.pt").exists()
+    assert not list(out.glob("*.tmp")), "aucun fichier temporaire ne doit rester"
+
+
 def test_training_smoke_resume_and_detector_contract(tiny_dataset, tmp_path):
     raw, splits_dir = tiny_dataset
     out = tmp_path / "run"

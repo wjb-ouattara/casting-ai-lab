@@ -1,8 +1,12 @@
-"""Entraînement de la tâche prétexte CutPaste (GPU conseillé : Kaggle Notebooks).
+"""Entraînement de la tâche prétexte CutPaste (GPU conseillé : Google Colab, notebooks/cutpaste_colab.ipynb).
 
-Exemple (Kaggle) :
+Exemple (Colab, sortie sur Google Drive pour survivre aux coupures de session) :
     python -m casting_lab.methods.cutpaste.train --variant cutpaste \
-        --raw /kaggle/input/real-life-industrial-dataset-of-casting-product --out /kaggle/working/cutpaste-run
+        --raw /content/raw --out /content/drive/MyDrive/casting-ai-lab/runs/cutpaste-cutpaste-s2026
+
+Reprise : si --out contient checkpoint.pt, l'entraînement repart de cette époque. Le checkpoint est écrit de façon
+atomique (fichier temporaire puis renommage) et les lignes du journal postérieures au checkpoint sont retirées.
+Limite connue : l'état du générateur aléatoire des augmentations n'est pas restauré (il repart de la graine).
 
 Règles (décision du 6 décembre 2026) :
   - données : Train-OK du split v1 uniquement ;
@@ -17,6 +21,7 @@ import argparse
 import csv
 import json
 import logging
+import os
 import platform
 import random
 import time
@@ -78,6 +83,29 @@ def monitor(model: CutPasteNet, device: str, train_imgs, val_ok_imgs, val_def_im
     return float(roc_auc_score(np.r_[np.zeros(len(s_ok)), np.ones(len(s_def))], np.r_[s_ok, s_def]))
 
 
+def save_atomic(obj, path: Path) -> None:
+    """Écrit d'abord un fichier temporaire, puis le renomme : une coupure ne laisse jamais de fichier à moitié écrit."""
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+def open_log(path: Path, start_epoch: int):
+    """Journal d'entraînement ; à la reprise, retire les lignes des époques postérieures au checkpoint."""
+    header = ["epoch", "loss", "pretext_accuracy", "lr", "control_auroc_val", "seconds"]
+    kept = []
+    if start_epoch > 0 and path.exists():
+        with open(path, newline="", encoding="utf-8") as f:
+            kept = [r for r in csv.reader(f)][1:]
+        kept = [r for r in kept if r and int(r[0]) <= start_epoch]
+    f = open(path, "w", newline="", encoding="utf-8")
+    writer = csv.writer(f)
+    writer.writerow(header)
+    writer.writerows(kept)
+    f.flush()
+    return f, writer
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--variant", choices=sorted(VARIANTS), default="cutpaste")
@@ -135,12 +163,7 @@ def main(argv: list[str] | None = None) -> None:
                   "selection_du_modele": "aucune : dernière époque", "img_size": IMG_SIZE}
     (a.out / "run_config.json").write_text(json.dumps(run_config, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    log_path = a.out / "training_log.csv"
-    new_log = not log_path.exists() or start_epoch == 0
-    log_file = open(log_path, "w" if new_log else "a", newline="", encoding="utf-8")
-    writer = csv.writer(log_file)
-    if new_log:
-        writer.writerow(["epoch", "loss", "pretext_accuracy", "lr", "control_auroc_val", "seconds"])
+    log_file, writer = open_log(a.out / "training_log.csv", start_epoch)
 
     loader = iter(DataLoader(data, batch_size=None, num_workers=a.workers if device == "cuda" else 0,
                              pin_memory=device == "cuda", persistent_workers=device == "cuda" and a.workers > 0))
@@ -171,9 +194,10 @@ def main(argv: list[str] | None = None) -> None:
         log.info("époque %d/%d · perte %.4f · précision prétexte %.3f%s", epoch, a.epochs, np.mean(losses), correct / seen,
                  f" · contrôle AUROC Val {control}" if control != "" else "")
         if epoch % a.checkpoint_every == 0 or epoch == a.epochs:
-            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "epoch": epoch}, ckpt)
+            save_atomic({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "epoch": epoch},
+                        ckpt)
     log_file.close()
-    torch.save(model.state_dict(), a.out / "weights.pt")
+    save_atomic(model.state_dict(), a.out / "weights.pt")
     log.info("terminé : %s", a.out / "weights.pt")
 
 
