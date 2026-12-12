@@ -1,0 +1,90 @@
+{
+  "method": "cutpaste-scar",
+  "main_fpr": 0.05,
+  "thresholds": {
+    "0.01": 651.4551139029792,
+    "0.05": 79.82055685181957
+  },
+  "ranking": {
+    "auroc": 0.9332854749940177,
+    "pr_auc": 0.9415194583056645,
+    "prevalence": 0.5822118197776478
+  },
+  "at_threshold": {
+    "0.01": {
+      "tp": 622,
+      "fp": 35,
+      "tn": 679,
+      "fn": 373,
+      "recall_tpr": 0.6251256281407035,
+      "fpr": 0.049019607843137254,
+      "precision": 0.9467275494672754,
+      "f1": 0.7530266343825666,
+      "val_ok_fpr": 0.011682242990654205
+    },
+    "0.05": {
+      "tp": 844,
+      "fp": 61,
+      "tn": 653,
+      "fn": 151,
+      "recall_tpr": 0.8482412060301507,
+      "fpr": 0.08543417366946779,
+      "precision": 0.932596685082873,
+      "f1": 0.8884210526315789,
+      "val_ok_fpr": 0.0514018691588785
+    }
+  },
+  "ci95_group_bootstrap": {
+    "auroc": [
+      0.8091246608777456,
+      0.9790167505411879
+    ],
+    "pr_auc": [
+      0.8699884984830634,
+      0.989067675171527
+    ],
+    "recall_tpr@0.01": [
+      0.495331535624585,
+      0.9129052895239903
+    ],
+    "fpr@0.01": [
+      0.0,
+      0.2493668831168831
+    ],
+    "recall_tpr@0.05": [
+      0.6159238122511319,
+      0.9735275384209424
+    ],
+    "fpr@0.05": [
+      0.012926812588291973,
+      0.43548626100371446
+    ]
+  },
+  "n_boot": 1000,
+  "seed": 2026,
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_def_images": 995,
+    "test_ok_groups": 50,
+    "test_def_groups": 78,
+    "test_ok_effective_groups": 4.2
+  },
+  "variante": "scar",
+  "graine_entrainement": 2026,
+  "weights_md5": "5e4677969d1e03cfb1c49eadbaea30fe",
+  "n_train": 2428,
+  "shrinkage_ledoit_wolf": 0.0015914072891094887,
+  "latence_inference": {
+    "median_ms": 34.6,
+    "p90_ms": 67.5,
+    "n_images": 50,
+    "batch": 1,
+    "warmup": 10,
+    "device": "cpu",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "controle_rechargement_ecart_max": 0.0
+}

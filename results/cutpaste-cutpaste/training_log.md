@@ -1,6 +1,6 @@
 # Journal d'entraînement — cutpaste-cutpaste (note)
 
-`training_log.csv` est une version **nettoyée** du journal brut produit sur Google Colab (GPU Tesla T4, commit `414753b`).
+`training_log.csv` est une version **nettoyée** du journal brut produit sur Google Colab (GPU Tesla T4, commit `a89c996`, anciennement `414753b` avant réécriture de l'historique ; `console.log` cite l'ancien numéro).
 Le journal brut et `console.log` restent hors de Git, dans `runs/cutpaste-cutpaste-s2026/`.
 
 ## Déroulement
