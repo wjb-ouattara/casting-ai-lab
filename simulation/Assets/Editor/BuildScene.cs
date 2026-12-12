@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Construit la scène « Inspection » par code (étape 2 : prototype volontairement simple).
+/// Construit la scène « Inspection » par code : chaîne, pièce, caméra ; le décor est dans BuildDecor.cs.
 /// Menu : Casting AI Lab → Construire la scène. En ligne de commande : -executeMethod BuildScene.Build
 /// ATTENTION : relancer ce script ÉCRASE la scène ; toute modification passe par ce fichier.
 /// </summary>
@@ -22,6 +22,10 @@ public static class BuildScene
     // Ne pas réduire sans vérifier : les pièces sont ovales et les défauts sont souvent sur le bord.
     const float PhotoRadius = 0.5f;
 
+    // Caméra de la scène (réglée sur les captures de CaptureScene).
+    static readonly Vector3 CameraPosition = new Vector3(0f, 2.6f, -4.4f);
+    const float CameraPitch = 22f, CameraFov = 46f;
+
     [MenuItem("Casting AI Lab/Construire la scène")]
     public static void Build()
     {
@@ -37,8 +41,11 @@ public static class BuildScene
             var conveyorMat = MakeMaterial("Tapis", new Color(0.18f, 0.19f, 0.21f));
             var pieceMat = MakeMaterial("Piece", new Color(0.35f, 0.36f, 0.38f), metallic: 0.8f, smoothness: 0.5f);
             var faceMat = MakeUnlitMaterial("Face", new Color(0.55f, 0.56f, 0.58f));  // gris tant que la photo n'est pas chargée
-            var ejectorMat = MakeMaterial("Ejecteur", new Color(0.85f, 0.45f, 0.10f));
-            var stationMat = MakeMaterial("PosteCamera", new Color(0.10f, 0.45f, 0.75f));
+            // Gris acier et bleu acier : le vert et l'orange sont réservés aux décisions de la plateforme.
+            var ejectorMat = MakeMaterial("Ejecteur", new Color(0.45f, 0.48f, 0.52f), metallic: 0.6f, smoothness: 0.45f);
+            var stationMat = MakeMaterial("PosteCamera", new Color(0.043f, 0.290f, 0.561f));
+
+            BuildDecor.Build();
 
             float top = ConveyorHeight / 2f;  // le tapis est centré en Y = 0
             Box("Tapis", new Vector3(0, 0, 0), new Vector3(ConveyorLength, ConveyorHeight, ConveyorWidth), conveyorMat);
@@ -51,7 +58,11 @@ public static class BuildScene
             var prefab = MakePiecePrefab(pieceMat, faceMat);
 
             var cam = Camera.main;
-            cam.transform.SetPositionAndRotation(new Vector3(0, 4f, -6f), Quaternion.Euler(35f, 0, 0));
+            // Compromis : assez plongeante pour lire la photo de la pièce, assez horizontale pour voir le fond de l'atelier.
+            cam.transform.SetPositionAndRotation(CameraPosition, Quaternion.Euler(CameraPitch, 0, 0));
+            cam.fieldOfView = CameraFov;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = BuildDecor.Background;
 
             var bridge = new GameObject("SimulationBridge").AddComponent<SimulationBridge>();
             bridge.piecePrefab = prefab;
@@ -147,7 +158,7 @@ public static class BuildScene
         return mesh;
     }
 
-    static Material MakeUnlitMaterial(string name, Color color)
+    internal static Material MakeUnlitMaterial(string name, Color color)
     {
         var shader = Shader.Find("Universal Render Pipeline/Unlit");
         if (shader == null) throw new System.InvalidOperationException("Shader URP « Unlit » introuvable : le projet est-il en URP ?");
@@ -164,7 +175,7 @@ public static class BuildScene
         return mat;
     }
 
-    static Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = 0.3f)
+    internal static Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = 0.3f)
     {
         var shader = Shader.Find("Universal Render Pipeline/Lit");
         if (shader == null) throw new System.InvalidOperationException("Shader URP « Lit » introuvable : le projet est-il en URP ?");
