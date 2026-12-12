@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 /// React → Unity : SendMessage("SimulationBridge", "<méthode>", "<texte>") appelle SpawnPiece, Verdict ou SetSpeed.
 ///   Le GameObject qui porte ce script doit donc s'appeler exactement « SimulationBridge ».
 /// Unity → React : événement navigateur « castinglab-unity » (voir Plugins/WebGL/Bridge.jslib) :
-///   Ready, PieceAtCamera, PieceDone (accepted | rejected).
+///   Ready, PieceAtCamera, PhotoError (message), PieceDone (accepted | rejected).
 ///
 /// Dans l'éditeur (sans navigateur) : Espace = nouvelle pièce, D = décision « défectueuse », O = décision « saine ».
 /// </summary>
@@ -51,11 +51,13 @@ public class SimulationBridge : MonoBehaviour
 
     // ---- Appelées par React --------------------------------------------------------------------------
 
-    public void SpawnPiece(string _)
+    /// <summary>photoUrl : URL absolue de la photo du test que portera la pièce (vide dans l'éditeur : face grise).</summary>
+    public void SpawnPiece(string photoUrl)
     {
         if (current != null) return;  // la pièce précédente n'est pas terminée
         current = Instantiate(piecePrefab, spawnPoint.position, spawnPoint.rotation);
         current.Init(this, cameraX, conveyorEndX, ejectDirection, ejectDistance);
+        current.LoadPhoto(photoUrl);
     }
 
     /// <summary>"defective" : la pièce est éjectée. Toute autre valeur (ok, no_threshold, error) : elle continue.</summary>
@@ -76,6 +78,8 @@ public class SimulationBridge : MonoBehaviour
     // ---- Appelées par ConveyorPiece ------------------------------------------------------------------
 
     public void OnPieceAtCamera(ConveyorPiece piece) => CastingLabEmit("PieceAtCamera", "");
+
+    public void OnPhotoError(ConveyorPiece piece, string error) => CastingLabEmit("PhotoError", error ?? "");
 
     public void OnPieceDone(ConveyorPiece piece, string outcome)
     {

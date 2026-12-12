@@ -1,14 +1,22 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.Networking;
 
 /// <summary>
 /// Une pièce sur le tapis : avance jusqu'au poste caméra, attend la décision, puis continue (acceptée)
-/// ou est poussée hors du tapis (rejetée). Simple mise en scène : la décision vient de l'API, jamais de Unity.
+/// ou est poussée hors du tapis (rejetée). La décision vient de l'API, jamais de Unity.
+/// Sa face supérieure affiche la photo réelle du test qui sera analysée (LoadPhoto).
 /// </summary>
 public class ConveyorPiece : MonoBehaviour
 {
     public enum State { MovingToCamera, WaitingVerdict, Leaving, Ejecting }
 
     public State CurrentState { get; private set; } = State.MovingToCamera;
+
+    [Tooltip("Face supérieure (disque) qui affiche la photo analysée, sans éclairage.")]
+    public Renderer face;
+    Texture2D photo;
+    Material faceMaterial;  // copie propre à cette pièce : chaque pièce a sa photo
 
     SimulationBridge bridge;
     float stopX;          // position du poste caméra le long du tapis (axe X)
@@ -65,5 +73,35 @@ public class ConveyorPiece : MonoBehaviour
     {
         bridge.OnPieceDone(this, outcome);
         Destroy(gameObject);
+    }
+
+    /// <summary>Télécharge la photo (URL absolue, même origine que la page) et l'affiche telle quelle sur la face.</summary>
+    public void LoadPhoto(string url)
+    {
+        if (string.IsNullOrEmpty(url) || face == null) return;
+        StartCoroutine(FetchPhoto(url));
+    }
+
+    IEnumerator FetchPhoto(string url)
+    {
+        using var request = UnityWebRequestTexture.GetTexture(url);
+        yield return request.SendWebRequest();
+        if (this == null) yield break;  // pièce détruite pendant le téléchargement
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            bridge.OnPhotoError(this, request.error);
+            yield break;
+        }
+        photo = DownloadHandlerTexture.GetContent(request);
+        photo.wrapMode = TextureWrapMode.Clamp;
+        faceMaterial = face.material;  // instancie une copie du matériau partagé
+        faceMaterial.SetTexture("_BaseMap", photo);
+        faceMaterial.SetColor("_BaseColor", Color.white);  // aucune teinte : la photo s'affiche comme analysée
+    }
+
+    void OnDestroy()
+    {
+        if (photo != null) Destroy(photo);
+        if (faceMaterial != null) Destroy(faceMaterial);
     }
 }

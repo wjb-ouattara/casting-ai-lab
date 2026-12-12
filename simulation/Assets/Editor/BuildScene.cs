@@ -16,7 +16,11 @@ public static class BuildScene
 
     // Cotes du prototype (unités Unity ≈ mètres). Le tapis suit l'axe X ; le poste caméra est en X = 0.
     const float ConveyorLength = 10f, ConveyorWidth = 1.5f, ConveyorHeight = 0.2f;
-    const float PieceDiameter = 0.8f, PieceThickness = 0.2f;
+    const float PieceDiameter = 1.2f, PieceThickness = 0.2f;
+    const string FaceMeshPath = "Assets/Meshes/DisquePhoto.asset";
+    // Rayon du cercle découpé dans la photo, en fraction de sa largeur : 0,5 = cercle inscrit entier.
+    // Ne pas réduire sans vérifier : les pièces sont ovales et les défauts sont souvent sur le bord.
+    const float PhotoRadius = 0.5f;
 
     [MenuItem("Casting AI Lab/Construire la scène")]
     public static void Build()
@@ -31,7 +35,8 @@ public static class BuildScene
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
             var conveyorMat = MakeMaterial("Tapis", new Color(0.18f, 0.19f, 0.21f));
-            var pieceMat = MakeMaterial("Piece", new Color(0.72f, 0.73f, 0.75f), metallic: 0.8f, smoothness: 0.6f);
+            var pieceMat = MakeMaterial("Piece", new Color(0.35f, 0.36f, 0.38f), metallic: 0.8f, smoothness: 0.5f);
+            var faceMat = MakeUnlitMaterial("Face", new Color(0.55f, 0.56f, 0.58f));  // gris tant que la photo n'est pas chargée
             var ejectorMat = MakeMaterial("Ejecteur", new Color(0.85f, 0.45f, 0.10f));
             var stationMat = MakeMaterial("PosteCamera", new Color(0.10f, 0.45f, 0.75f));
 
@@ -43,7 +48,7 @@ public static class BuildScene
             var spawn = new GameObject("SpawnPoint").transform;
             spawn.position = new Vector3(-ConveyorLength / 2f + 0.5f, top + PieceThickness / 2f, 0);
 
-            var prefab = MakePiecePrefab(pieceMat);
+            var prefab = MakePiecePrefab(pieceMat, faceMat);
 
             var cam = Camera.main;
             cam.transform.SetPositionAndRotation(new Vector3(0, 4f, -6f), Quaternion.Euler(35f, 0, 0));
@@ -79,18 +84,84 @@ public static class BuildScene
         return go.transform;
     }
 
-    static ConveyorPiece MakePiecePrefab(Material mat)
+    static ConveyorPiece MakePiecePrefab(Material bodyMat, Material faceMat)
     {
-        // Provisoire : un cylindre plat. La roue générée par code arrivera à l'étape 3.
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        go.name = "Piece";
-        Object.DestroyImmediate(go.GetComponent<Collider>());  // aucune physique : le mouvement est scripté
-        go.transform.localScale = new Vector3(PieceDiameter, PieceThickness / 2f, PieceDiameter);  // cylindre Unity : 2 de haut
-        go.GetComponent<Renderer>().sharedMaterial = mat;
-        go.AddComponent<ConveyorPiece>();
-        var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabPath);
-        Object.DestroyImmediate(go);
+        // La pièce = un corps (cylindre, épaisseur) + une face (disque) qui affichera la vraie photo du test.
+        var root = new GameObject("Piece");
+
+        var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        body.name = "Corps";
+        Object.DestroyImmediate(body.GetComponent<Collider>());  // aucune physique : le mouvement est scripté
+        body.transform.SetParent(root.transform, false);
+        body.transform.localScale = new Vector3(PieceDiameter, PieceThickness / 2f, PieceDiameter);  // cylindre Unity : 2 de haut
+        body.GetComponent<Renderer>().sharedMaterial = bodyMat;
+
+        var face = new GameObject("Face");
+        face.transform.SetParent(root.transform, false);
+        face.transform.localPosition = new Vector3(0f, PieceThickness / 2f + 0.002f, 0f);  // juste au-dessus du corps
+        face.AddComponent<MeshFilter>().sharedMesh = MakeFaceMesh();
+        var faceRenderer = face.AddComponent<MeshRenderer>();
+        faceRenderer.sharedMaterial = faceMat;
+        faceRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+        var piece = root.AddComponent<ConveyorPiece>();
+        piece.face = faceRenderer;
+        var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        Object.DestroyImmediate(root);
         return prefab.GetComponent<ConveyorPiece>();
+    }
+
+    /// <summary>
+    /// Disque horizontal (normale vers +Y) dont la texture est le cercle inscrit dans la photo carrée :
+    /// les coins de la photo disparaissent sans masque. Le haut de la photo est orienté vers le fond de la scène (+Z).
+    /// </summary>
+    static Mesh MakeFaceMesh()
+    {
+        const int segments = 96;
+        float r = PieceDiameter / 2f;
+        var vertices = new Vector3[segments + 1];
+        var uv = new Vector2[segments + 1];
+        var normals = new Vector3[segments + 1];
+        var triangles = new int[segments * 3];
+        vertices[0] = Vector3.zero;
+        uv[0] = new Vector2(0.5f, 0.5f);
+        normals[0] = Vector3.up;
+        for (int i = 0; i < segments; i++)
+        {
+            float a = 2f * Mathf.PI * i / segments;
+            float c = Mathf.Cos(a), s = Mathf.Sin(a);
+            vertices[i + 1] = new Vector3(r * c, 0f, r * s);
+            uv[i + 1] = new Vector2(0.5f + PhotoRadius * c, 0.5f + PhotoRadius * s);
+            normals[i + 1] = Vector3.up;
+            // Sens horaire vu du dessus : face visible depuis +Y (convention Unity).
+            triangles[3 * i] = 0;
+            triangles[3 * i + 1] = (i + 1) % segments + 1;
+            triangles[3 * i + 2] = i + 1;
+        }
+        var mesh = new Mesh { name = "DisquePhoto", vertices = vertices, uv = uv, normals = normals, triangles = triangles };
+        mesh.RecalculateBounds();
+
+        Directory.CreateDirectory(Path.GetDirectoryName(FaceMeshPath));
+        AssetDatabase.DeleteAsset(FaceMeshPath);
+        AssetDatabase.CreateAsset(mesh, FaceMeshPath);
+        return mesh;
+    }
+
+    static Material MakeUnlitMaterial(string name, Color color)
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) throw new System.InvalidOperationException("Shader URP « Unlit » introuvable : le projet est-il en URP ?");
+        string path = $"{MaterialsDir}/{name}.mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(shader);
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        mat.shader = shader;
+        mat.SetColor("_BaseColor", color);
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     static Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = 0.3f)

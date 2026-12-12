@@ -10,7 +10,7 @@ const BUILD = "/simulation/Build/simulation";
 // Temps minimal d'arrêt sous la caméra, pour que la décision se lise (projection en soutenance).
 const DWELL_MS = 1500;
 
-// La scène 3D n'est qu'une mise en scène : ce qui est analysé, c'est la vraie photo du jeu de test affichée à droite.
+// Chaque pièce sur le tapis porte une vraie photo du jeu de test ; c'est cette photo, et elle seule, que l'API analyse.
 export default function SimulationPage({ methods, apiUp }) {
   const unity = useUnity();
   const [status, setStatus] = useState(null);
@@ -39,23 +39,45 @@ export default function SimulationPage({ methods, apiUp }) {
     }
   }, [methods, driver]);
 
+  // Photo du test portée par la pièce en cours : tirée à l'apparition, analysée sous la caméra.
+  const pieceRef = useRef(null); // { sample, photoFailed }
+
   const send = unity.send; // stable (useCallback sans dépendance)
-  const spawn = useCallback(() => {
+  const spawn = useCallback(async () => {
     setPhase("moving");
-    send("SpawnPiece", "");
+    try {
+      const sample = await getSimulationSample("any");
+      pieceRef.current = { sample, photoFailed: false };
+      // URL absolue : Unity télécharge lui-même la photo pour l'afficher sur la pièce.
+      send("SpawnPiece", new URL(simulationImageUrl(sample.sample_id), window.location.origin).href);
+    } catch (err) {
+      setError(err.message);
+      setRunning(false);
+      setPhase("idle");
+    }
   }, [send]);
 
   // Événements envoyés par la scène (Bridge.jslib → « castinglab-unity »).
   useEffect(() => {
     const onEvent = async (e) => {
       const { event, payload } = e.detail ?? {};
-      if (event === "PieceAtCamera") {
+      if (event === "PhotoError") {
+        if (pieceRef.current) pieceRef.current.photoFailed = true;
+        setError(`photo non affichée sur la pièce (${payload || "erreur inconnue"})`);
+        setRunning(false);
+      } else if (event === "PieceAtCamera") {
+        const piece = pieceRef.current;
+        if (!piece || piece.photoFailed) {
+          // Pièce sans photo visible : on ne l'analyse pas, elle continue sans décision.
+          setPhase("decided");
+          send("Verdict", "error");
+          return;
+        }
         setPhase("analysing");
         const t0 = performance.now();
         let decision = "error";
         try {
-          const sample = await getSimulationSample("any");
-          const report = await inspectSimulationSample(sample.sample_id);
+          const report = await inspectSimulationSample(piece.sample.sample_id);
           setCurrent(report);
           setError(null);
           const r = report.results.find((x) => x.method === driverRef.current);
@@ -70,9 +92,9 @@ export default function SimulationPage({ methods, apiUp }) {
         send("Verdict", decision); // "defective" : éjection ; toute autre valeur : la pièce continue
       } else if (event === "PieceDone") {
         setPhase("idle");
+        pieceRef.current = null;
         if (runningRef.current) setTimeout(() => runningRef.current && spawn(), 400);
       }
-      void payload;
     };
     window.addEventListener("castinglab-unity", onEvent);
     return () => window.removeEventListener("castinglab-unity", onEvent);
@@ -113,7 +135,7 @@ export default function SimulationPage({ methods, apiUp }) {
           <UnityOverlay unity={unity} />
         </div>
         <p className="m-0 border-t border-line-soft px-5 py-2.5 text-xs text-muted">
-          La pièce 3D est une mise en scène. Ce qui est analysé, c'est la photo réelle du jeu de test affichée à droite.
+          Chaque pièce porte une photo réelle du jeu de test : c'est exactement cette photo qui est analysée.
           {running && phase === "idle" ? "" : ` · état : ${PHASES[phase]}`}
         </p>
       </section>
@@ -123,8 +145,8 @@ export default function SimulationPage({ methods, apiUp }) {
         {error && <Notice>Analyse impossible : {error}. La chaîne est en pause.</Notice>}
         {!current && !blocked && (
           <p className="m-0 text-sm text-muted">
-            Lancez la chaîne : chaque pièce arrivée sous la caméra est remplacée par une photo réelle tirée au hasard
-            dans le test figé ({status ? `${status.n_test} photos : ${status.n_ok} saines, ${status.n_def} défectueuses` : "…"}).
+            Lancez la chaîne : chaque pièce porte une photo réelle tirée au hasard dans le test figé, analysée à son
+            passage sous la caméra ({status ? `${status.n_test} photos : ${status.n_ok} saines, ${status.n_def} défectueuses` : "…"}).
           </p>
         )}
         {current && <Analysis report={current} byName={byName} driver={driver} />}
