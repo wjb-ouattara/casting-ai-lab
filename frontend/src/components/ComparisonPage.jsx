@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { getComparison, getResultDetail } from "../api/client";
 import { familyOf, methodLabel } from "../methods";
 import AurocChart from "./charts/AurocChart";
+import ConfusionMatrix from "./charts/ConfusionMatrix";
+import ScoreHistogram from "./charts/ScoreHistogram";
 import RocChart, { OperatingPoints } from "./charts/RocChart";
 import { AlertIcon } from "./icons";
 
@@ -56,6 +58,7 @@ export default function ComparisonPage({ results, apiUp }) {
       <AurocBlock results={results} />
       <RocBlock results={results} details={details} />
       <PairedBlock comparison={comparison} />
+      <MethodBlock results={results} details={details} />
     </div>
   );
 }
@@ -305,6 +308,65 @@ function PairedBlock({ comparison }) {
         Fausses alarmes : une différence négative signifie que B en fait moins. Les métriques au seuil ont des intervalles
         plus larges que l'AUROC, car le seuil est réestimé sur Val-OK à chaque tirage.
       </p>
+    </Block>
+  );
+}
+
+// ⑤ Une méthode à la fois : distribution des scores et matrice de confusion, au même seuil (fixé sur Val-OK).
+function MethodBlock({ results, details }) {
+  const [chosen, setChosen] = useState(null);
+  const [fpr, setFpr] = useState(null);
+  const method = chosen && results.some((r) => r.method === chosen) ? chosen : results[0]?.method;
+  const d = details[method];
+  const m = d?.metrics;
+  const fprs = m ? Object.keys(m.thresholds).sort((a, b) => b - a) : [];
+  const key = fpr && fprs.includes(fpr) ? fpr : m ? `${m.main_fpr}` : null;
+  const at = m?.at_threshold?.[key];
+  const isMain = m && Number(key) === m.main_fpr;
+
+  return (
+    <Block id="⑤" title="Par méthode : distribution des scores et matrice de confusion"
+           caption="Couleur = vraie classe de la pièce. La décision dépend seulement du côté du seuil où tombe le score.">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Méthode" className="flex flex-wrap gap-1.5">
+          {results.map((r) => (
+            <button key={r.method} type="button" role="tab" aria-selected={r.method === method} onClick={() => setChosen(r.method)}
+                    className={`min-h-9 cursor-pointer rounded-lg border px-3 text-sm font-semibold ${r.method === method ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"}`}>
+              {methodLabel(r.method)}
+            </button>
+          ))}
+        </div>
+        {fprs.length > 0 && (
+          <div role="group" aria-label="Seuil" className="flex items-center gap-2 text-xs">
+            <span className="text-muted">Seuil fixé sur Val-OK pour viser :</span>
+            <div className="flex rounded-lg border border-line p-0.5">
+              {fprs.map((f) => (
+                <button key={f} type="button" aria-pressed={f === key} onClick={() => setFpr(f)}
+                        className={`min-h-8 cursor-pointer rounded-md px-3 font-semibold ${f === key ? "bg-accent-soft text-accent" : "text-muted hover:text-ink"}`}>
+                  {pct(Number(f), 0)} de fausses alarmes{Number(f) === m.main_fpr ? " (plateforme)" : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!d && <p className="m-0 text-sm text-muted">Lecture…</p>}
+      {d && m && at && (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(380px,1fr)]">
+          <div className="flex flex-col gap-2">
+            {d.curves?.histograms
+              ? <ScoreHistogram hist={d.curves.histograms} threshold={m.thresholds[key]}
+                                thresholdLabel={`seuil ${num(m.thresholds[key], 1)}${isMain ? " (plateforme)" : ""}`} />
+              : <p className="m-0 text-sm text-muted">Pas d'histogramme pour cette méthode : lancer <Code>python -m casting_lab.eval.curves</Code>.</p>}
+            <p className="m-0 text-xs leading-relaxed text-muted">
+              Le seuil tombe à l'intérieur d'un intervalle de l'histogramme : les nombres exacts sont dans la matrice.
+              Sur Val-OK, {pct(at.val_ok_fpr)} des pièces dépassent ce seuil (visé : {pct(Number(key), 0)}).
+            </p>
+          </div>
+          <ConfusionMatrix at={at} />
+        </div>
+      )}
     </Block>
   );
 }
