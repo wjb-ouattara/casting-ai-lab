@@ -141,3 +141,57 @@ def test_missing_threshold_gives_no_threshold(make_client):
         result = _inspect(c).json()["results"][0]
         assert result["decision"] == "no_threshold"
         assert result["threshold"] is None
+
+
+def _method_result(root, name, curves=True):
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "metrics.json").write_text(json.dumps({"method": name, "ranking": {"auroc": 0.9}}), encoding="utf-8")
+    (d / "scores_test.csv").write_text("path,label,group_id,score\n", encoding="utf-8")
+    if curves:
+        (d / "curves.json").write_text('{"roc": {"fpr": [0, 1], "tpr": [0, 1]}}', encoding="utf-8")
+
+
+def test_result_detail_returns_stored_files(make_client, tmp_path, monkeypatch):
+    res = tmp_path / "results"
+    _method_result(res, "m1")
+    _method_result(res, "m2", curves=False)
+    (res / "autre").mkdir()
+    (res / "autre" / "metrics.json").write_text('{"A": {}}', encoding="utf-8")
+    monkeypatch.setenv("CASTING_RESULTS", str(res))
+    with make_client() as c:
+        body = c.get("/api/results/m1").json()
+        assert body["metrics"]["ranking"]["auroc"] == 0.9
+        assert body["curves"]["roc"]["tpr"] == [0, 1]
+        assert c.get("/api/results/m2").json()["curves"] is None  # pas encore de courbes : signalé, pas inventé
+        assert c.get("/api/results/autre").status_code == 404  # pas une évaluation de méthode
+        assert c.get("/api/results/inconnue").status_code == 404
+        assert c.get("/api/results/..%2F..%2Fsecret").status_code == 404
+
+
+def test_comparison_flags_stale_results(make_client, tmp_path, monkeypatch):
+    res = tmp_path / "results"
+    monkeypatch.setenv("CASTING_RESULTS", str(res))
+    _method_result(res, "m1")
+    _method_result(res, "m2")
+    comp = res / "comparison-v1"
+    comp.mkdir()
+    f = comp / "paired_bootstrap.json"
+    f.write_text(json.dumps({"methods": ["m1", "m2"], "pairs": []}), encoding="utf-8")
+    import os
+    for m in ("m1", "m2"):  # scores plus anciens que la comparaison
+        os.utime(res / m / "scores_test.csv", (f.stat().st_mtime - 60,) * 2)
+    with make_client() as c:
+        body = c.get("/api/comparison").json()
+        assert body["stale"] is False and body["stale_reasons"] == [] and body["methods"] == ["m1", "m2"]
+        _method_result(res, "m3")  # nouvelle méthode évaluée après la comparaison
+        os.utime(res / "m1" / "scores_test.csv", (f.stat().st_mtime + 60,) * 2)  # scores de m1 réécrits
+        body = c.get("/api/comparison").json()
+        assert body["stale"] is True
+        assert any("m3" in r for r in body["stale_reasons"]) and any("m1" in r for r in body["stale_reasons"])
+
+
+def test_comparison_absent_is_404(make_client, tmp_path, monkeypatch):
+    monkeypatch.setenv("CASTING_RESULTS", str(tmp_path / "vide"))
+    with make_client() as c:
+        assert c.get("/api/comparison").status_code == 404

@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .curves import write_curves
+
 FPRS = (0.01, 0.05)
 
 
@@ -120,6 +122,7 @@ def write_results(out: Path, result: dict, val_ok: pd.DataFrame, test: pd.DataFr
     test[cols].to_csv(out / "scores_test.csv", index=False, float_format="%.6f")
     full = {**result, **(extra or {})}
     (out / "metrics.json").write_text(json.dumps(full, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_curves(out, val_ok, test)
 
     ci = result["ci95_group_bootstrap"]
     rk = result["ranking"]

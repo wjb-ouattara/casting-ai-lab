@@ -151,6 +151,62 @@ def results() -> list[ResultSummaryOut]:
     return out
 
 
+def _read_json(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except Exception:
+        log.exception("fichier illisible : %s", path)
+        return None
+
+
+def _method_dirs() -> dict[str, Path]:
+    """Dossiers de results/ qui contiennent une évaluation de méthode (metrics.json avec « ranking »)."""
+    root = results_dir()
+    if not root.is_dir():
+        return {}
+    out = {}
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        m = _read_json(d / "metrics.json")
+        if m and "ranking" in m:
+            out[d.name] = d
+    return out
+
+
+@app.get("/api/results/{method}")
+def result_detail(method: str) -> dict:
+    """Détail d'une évaluation : metrics.json et curves.json tels qu'écrits par l'évaluateur (rien n'est recalculé)."""
+    d = _method_dirs().get(method)  # nom cherché dans la liste : pas de chemin construit depuis la requête
+    if d is None:
+        raise HTTPException(404, f"Aucun résultat d'évaluation pour « {method} ».")
+    return {"method": method, "metrics": _read_json(d / "metrics.json"), "curves": _read_json(d / "curves.json")}
+
+
+@app.get("/api/comparison")
+def comparison() -> dict:
+    """Comparaison appariée (results/comparison-v1), avec un signal si elle ne correspond plus aux résultats."""
+    f = results_dir() / "comparison-v1" / "paired_bootstrap.json"
+    data = _read_json(f)
+    if data is None:
+        raise HTTPException(404, "Aucune comparaison calculée (lancer python -m casting_lab.eval.compare).")
+    dirs = _method_dirs()
+    compared = data.get("methods", [])
+    reasons = []
+    missing = sorted(set(dirs) - set(compared))
+    gone = sorted(set(compared) - set(dirs))
+    if missing:
+        reasons.append(f"méthodes évaluées absentes de la comparaison : {', '.join(missing)}")
+    if gone:
+        reasons.append(f"méthodes comparées sans résultat actuel : {', '.join(gone)}")
+    t_comp = f.stat().st_mtime
+    newer = sorted(m for m in compared if m in dirs and (dirs[m] / "scores_test.csv").exists()
+                   and (dirs[m] / "scores_test.csv").stat().st_mtime > t_comp)
+    if newer:
+        reasons.append(f"scores réécrits après la comparaison : {', '.join(newer)}")
+    return {**data, "stale": bool(reasons), "stale_reasons": reasons}
+
+
 def process_memory_mb() -> float | None:
     """Mémoire résidente du processus de l'API, sans dépendance (Windows : psapi ; Linux : /proc)."""
     try:
