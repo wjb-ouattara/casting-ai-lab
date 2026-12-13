@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getHealth, getMethods, getResults, getSystem, inspectImage } from "./api/client";
 import AboutPage from "./components/AboutPage";
+import ComparisonPage from "./components/ComparisonPage";
 import InspectionPage from "./components/InspectionPage";
 import KpiCards from "./components/KpiCards";
 import ModulePlaceholder from "./components/ModulePlaceholder";
@@ -198,7 +199,8 @@ export default function App() {
               <InspectionPage methods={methods} apiUp={apiUp} session={session} />
             </>
           )}
-          {module && page !== "A" && page !== "simulation" && <ModulePlaceholder module={module} />}
+          {page === "B" && <ComparisonPage results={results} apiUp={apiUp} />}
+          {module && !["A", "B", "simulation"].includes(page) && <ModulePlaceholder module={module} />}
           {page === "simulation" && <SimulationPage methods={methods} apiUp={apiUp} />}
           {page === "parametres" && (
             <SettingsPage present={present} setPresent={setPresent} apiUp={apiUp} methods={methods} results={results}

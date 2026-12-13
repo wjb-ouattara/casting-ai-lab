@@ -27,6 +27,15 @@ export function familyOf(name = "") {
   };
 }
 
+// Nom lisible d'une méthode évaluée : famille, puis variante (ce qui suit le préfixe), ex. « CutPaste · Scar ».
+export function methodLabel(name = "") {
+  const f = familyOf(name);
+  if (f.id === "autre") return name;
+  const rest = name.slice(f.prefix.length).replace(/^[-_]/, "");
+  if (!rest || rest === f.prefix || f.id === "baseline") return f.label;
+  return `${f.label} · ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+}
+
 // Description d'un ensemble de résultats, sans vote : on dit seulement ce que disent les méthodes.
 export function consensus(results) {
   const calibrated = results.filter((r) => r.decision === "ok" || r.decision === "defective");

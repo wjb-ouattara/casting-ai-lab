@@ -13,6 +13,8 @@ async function request(path, options) {
 export const getHealth = () => request("/health");
 export const getMethods = () => request("/methods");
 export const getResults = () => request("/results");
+export const getResultDetail = (method) => request(`/results/${encodeURIComponent(method)}`);
+export const getComparison = () => request("/comparison");
 export const getSystem = () => request("/system");
 
 // Simulation : vraies photos du jeu de test figé, analysées en direct par l'API.
