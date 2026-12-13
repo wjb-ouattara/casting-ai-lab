@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { getComparison, getResultDetail } from "../api/client";
 import { familyOf, methodLabel } from "../methods";
+import AurocChart from "./charts/AurocChart";
+import RocChart, { OperatingPoints } from "./charts/RocChart";
 import { AlertIcon } from "./icons";
 
 // Module B : comparaison des méthodes sur le test figé. Tout vient de results/ (metrics.json, paired_bootstrap.json),
@@ -51,6 +53,8 @@ export default function ComparisonPage({ results, apiUp }) {
   return (
     <div className="flex flex-col gap-6">
       <MetricsTable results={results} details={details} />
+      <AurocBlock results={results} />
+      <RocBlock results={results} details={details} />
       <PairedBlock comparison={comparison} />
     </div>
   );
@@ -122,6 +126,53 @@ function MetricsTable({ results, details }) {
         Pour savoir si deux méthodes diffèrent vraiment, lire le bloc ④ (comparaison appariée), pas le chevauchement des
         intervalles de ce tableau.
       </p>
+    </Block>
+  );
+}
+
+// ② AUROC et intervalle de confiance, par méthode (valeurs de /api/results, ordre du tableau ①).
+function AurocBlock({ results }) {
+  return (
+    <Block id="②" title="AUROC par méthode, avec intervalle de confiance à 95 %"
+           caption="Point = AUROC observée sur le test ; trait = intervalle de confiance (bootstrap par groupe de pièces).">
+      <AurocChart rows={results.map((r) => ({ method: r.method, auroc: r.auroc, ci: r.auroc_ci95 }))} />
+      <p className="m-0 mt-3 text-xs leading-relaxed text-muted">
+        Des intervalles qui se chevauchent ne prouvent pas que deux méthodes sont équivalentes, et des intervalles séparés
+        ne sont pas le bon test non plus : la comparaison qui fait foi est le bloc ④, appariée sur les mêmes tirages.
+      </p>
+    </Block>
+  );
+}
+
+// ③ Courbes ROC (curves.json) et points de fonctionnement réels (metrics.json).
+function RocBlock({ results, details }) {
+  const series = results
+    .map((r) => {
+      const d = details[r.method];
+      if (!d?.curves?.roc) return null;
+      const m = d.metrics;
+      const at = m?.at_threshold?.[`${m.main_fpr}`];
+      return { method: r.method, roc: d.curves.roc, op: at ? { fpr: at.fpr, tpr: at.recall_tpr } : null };
+    })
+    .filter(Boolean);
+  const missing = results.filter((r) => details[r.method] && !details[r.method].curves?.roc).map((r) => r.method);
+  const mainFpr = Object.values(details).find(Boolean)?.metrics?.main_fpr ?? 0.05;
+
+  return (
+    <Block id="③" title="Courbes ROC sur le test"
+           caption="Chaque courbe parcourt tous les seuils possibles : à gauche, peu de fausses alarmes ; en haut, beaucoup de défauts détectés. Le coin en haut à gauche est l'idéal.">
+      {!Object.keys(details).length && <p className="m-0 text-sm text-muted">Lecture…</p>}
+      {series.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,640px)_minmax(240px,1fr)]">
+          <RocChart series={series} />
+          <OperatingPoints series={series} mainFpr={mainFpr} />
+        </div>
+      )}
+      {missing.length > 0 && (
+        <p className="m-0 mt-3 text-xs text-muted">
+          Pas encore de courbe pour : {missing.map(methodLabel).join(", ")}. La générer avec <Code>python -m casting_lab.eval.curves</Code>.
+        </p>
+      )}
     </Block>
   );
 }

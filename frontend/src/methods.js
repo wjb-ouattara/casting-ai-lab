@@ -5,19 +5,23 @@ import { CubeIcon, LayersIcon, NetworkIcon, ScanIcon } from "./components/icons"
 export const FAMILIES = [
   {
     id: "baseline", prefix: "baseline", label: "Baseline", detail: "ResNet18 gelé + Mahalanobis",
-    Icon: LayersIcon, text: "text-accent", tint: "bg-accent-soft", owner: "Chef de projet", expected: true,
+    Icon: LayersIcon, text: "text-series-baseline", tint: "bg-accent-soft", owner: "Chef de projet", expected: true,
+    series: "var(--series-baseline)", dash: "2 4",
   },
   {
     id: "patchcore", prefix: "patchcore", label: "PatchCore", detail: "Banque mémoire de patchs (Roth et al., 2022)",
-    Icon: CubeIcon, text: "text-accent", tint: "bg-accent-soft", owner: "Membre 1", expected: true,
+    Icon: CubeIcon, text: "text-series-patchcore", tint: "bg-accent-soft", owner: "Membre 1", expected: true,
+    series: "var(--series-patchcore)",
   },
   {
     id: "cutpaste", prefix: "cutpaste", label: "CutPaste", detail: "Auto-supervisé (Li et al., 2021)",
-    Icon: ScanIcon, text: "text-violet", tint: "bg-accent-soft", owner: "Chef de projet", expected: true,
+    Icon: ScanIcon, text: "text-series-cutpaste", tint: "bg-accent-soft", owner: "Chef de projet", expected: true,
+    series: "var(--series-cutpaste)",
   },
   {
     id: "resnet18", prefix: "resnet18", label: "ResNet18 supervisé", detail: "Classifieur, k défauts réels",
     Icon: NetworkIcon, text: "text-amber", tint: "bg-accent-soft", owner: "Membre 3", expected: true,
+    series: null, // couleur de graphique à choisir à la livraison (voir index.css)
   },
 ];
 
@@ -34,6 +38,15 @@ export function methodLabel(name = "") {
   const rest = name.slice(f.prefix.length).replace(/^[-_]/, "");
   if (!rest || rest === f.prefix || f.id === "baseline") return f.label;
   return `${f.label} · ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+}
+
+// Couleur et trait d'une méthode dans les graphiques. La couleur suit la famille ; dans une famille, la variante
+// de base a un trait plein, les autres des tirets. Une famille sans couleur choisie est tracée en couleur de texte.
+export function seriesOf(name = "") {
+  const f = familyOf(name);
+  const rest = name.slice((f.prefix ?? "").length).replace(/^[-_]/, "");
+  const base = !rest || rest === f.prefix;
+  return { color: f.series ?? "var(--ink)", dash: f.dash ?? (base ? null : "7 5") };
 }
 
 // Description d'un ensemble de résultats, sans vote : on dit seulement ce que disent les méthodes.

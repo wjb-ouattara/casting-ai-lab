@@ -3,7 +3,13 @@
 /* Direction « Inspection intelligente » d'après la maquette du 6 décembre 2026 : bleu nuit, lueurs bleues.
    Thème sombre par défaut ; [data-theme="present"] = version claire très contrastée pour la projection.
    Couleurs de sens : vert = saine, orange « fusion » = défectueuse, violet clair = erreur système, bleu = interface.
-   Couleurs de famille (cartes méthode) : bleu = baseline / PatchCore, violet = CutPaste, ambre = ResNet18 supervisé.
+   Couleurs des méthodes (cartes et graphiques, --series-*) : gris = baseline (référence), bleu = CutPaste,
+   magenta = PatchCore ; ResNet18 à choisir à sa livraison (le jaune et l'ambre se confondent avec l'orange
+   « défectueuse », le turquoise avec le vert « saine », le violet avec « erreur »).
+   Validées le 13/12/2026 (dataviz validate_palette.js, --pairs all) : sombre #338ced, #e24d8b, #b4bcc8 sur #0b1730
+   → CVD ΔE min 14,4, vision normale ΔE min 21,6, contraste >= 3:1 ; clair #2370cd, #d0407c, #3a414b sur #f6f7f8
+   → CVD ΔE min 13,0, vision normale ΔE min 22,7, contraste >= 3:1. Les variantes d'une même famille partagent
+   la couleur et se distinguent par le trait (plein, tirets) et une étiquette.
    Contrastes WCAG (sombre, sur #0b1730) : ink 15,3 · muted 7,0 · accent 7,0 · ok 9,3 · defect 7,6 · fault 8,6 ·
    violet 6,7 · ambre 10,7 · blanc sur bouton 5,2. graph et line : éléments graphiques seulement. */
 
@@ -30,6 +36,9 @@
   --fault-ink: #ddd0ff;
   --violet: #c084fc;
   --amber: #fbbf24;
+  --series-baseline: #b4bcc8;
+  --series-cutpaste: #338ced;
+  --series-patchcore: #e24d8b;
   --glow: 0 0 0 1px rgb(96 165 250 / 0.08), 0 8px 32px rgb(37 99 235 / 0.18);
   --glow-strong: 0 0 24px rgb(59 130 246 / 0.55);
   --backdrop: radial-gradient(1200px 600px at 70% -10%, rgb(37 99 235 / 0.16), transparent 60%),
@@ -61,6 +70,9 @@
   --fault-ink: #3a1b5e;
   --violet: #6b21a8;
   --amber: #8a5a00;
+  --series-baseline: #3a414b;
+  --series-cutpaste: #2370cd;
+  --series-patchcore: #d0407c;
   --glow: none;
   --glow-strong: none;
   --backdrop: none;
@@ -91,6 +103,9 @@
   --color-fault-ink: var(--fault-ink);
   --color-violet: var(--violet);
   --color-amber: var(--amber);
+  --color-series-baseline: var(--series-baseline);
+  --color-series-cutpaste: var(--series-cutpaste);
+  --color-series-patchcore: var(--series-patchcore);
   --shadow-glow: var(--glow);
   --shadow-glow-strong: var(--glow-strong);
 }
