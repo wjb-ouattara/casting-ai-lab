@@ -46,7 +46,7 @@ public static class BuildScene
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-            var beltMat = MakeMaterial("Tapis", new Color(0.16f, 0.17f, 0.19f), smoothness: 0.2f);
+            var beltMat = MakeMaterial("Tapis", new Color(0.24f, 0.25f, 0.27f), smoothness: 0.2f);
             var pieceMat = MakeMaterial("Piece", new Color(0.35f, 0.36f, 0.38f), metallic: 0.8f, smoothness: 0.5f);
             var faceMat = MakeUnlitMaterial("Face", new Color(0.55f, 0.56f, 0.58f));  // gris tant que la photo n'est pas chargée
             // Acier, gris et bleu acier : le vert et l'orange sont réservés aux décisions de la plateforme.
@@ -54,8 +54,17 @@ public static class BuildScene
             var steelDark = MakeMaterial("AcierSombre", new Color(0.30f, 0.32f, 0.35f), metallic: 0.5f, smoothness: 0.4f);
             var accent = MakeMaterial("PosteCamera", new Color(0.043f, 0.290f, 0.561f), smoothness: 0.35f);
 
+            // Textures CC0 (couleur + normales), teintées par la palette. Tapis : un motif tous les ~50 cm.
+            ApplyTexture(beltMat, "Rubber004", new Vector2(4f, 0.4f), normalStrength: 1.0f);  // motif de ~1 m
+            ApplyTexture(steel, "Metal009", Vector2.one, normalStrength: 1.0f);
+            // Rails et longerons (4 m) : brossage répété tous les ~50 cm au lieu d'être étiré sur toute la longueur.
+            var rail = MakeMaterial("AcierRail", new Color(0.56f, 0.59f, 0.63f), metallic: 0.6f, smoothness: 0.45f);
+            ApplyTexture(rail, "Metal009", new Vector2(8f, 1f), normalStrength: 1.0f);
+            ApplyTexture(steelDark, "Metal027", Vector2.one, normalStrength: 0.8f);
+            ApplyTexture(accent, "Metal027", Vector2.one, normalStrength: 0.4f);
+
             BuildDecor.Build();
-            var line = BuildLine.Build(beltMat, steel, steelDark, accent, PieceDiameter / 2f);
+            var line = BuildLine.Build(beltMat, steel, rail, steelDark, accent, PieceDiameter / 2f);
 
             var spawn = new GameObject("SpawnPoint").transform;
             spawn.position = new Vector3(-BuildLine.BeltLength / 2f + 0.2f, PieceThickness / 2f, 0);
@@ -178,6 +187,44 @@ public static class BuildScene
         AssetDatabase.DeleteAsset(FaceMeshPath);
         AssetDatabase.CreateAsset(mesh, FaceMeshPath);
         return mesh;
+    }
+
+    const string TexturesDir = "Assets/Textures/CC0";  // textures ambientCG (CC0), voir CREDITS.md
+    const float TextureMean = 0.8f;                    // luminosité moyenne des cartes « _Gris » préparées
+
+    /// <summary>
+    /// Ajoute une texture CC0 (couleur en niveaux de gris + normales) à un matériau éclairé. La teinte reste celle du
+    /// matériau (palette de la plateforme), compensée de la luminosité moyenne de la texture. tiling : répétitions par face.
+    /// </summary>
+    internal static void ApplyTexture(Material mat, string assetId, Vector2 tiling, float normalStrength = 1f)
+    {
+        string dir = $"{TexturesDir}/{assetId}";
+        var albedo = ImportTexture($"{dir}/{assetId}_Gris.jpg", normalMap: false);
+        var normal = ImportTexture($"{dir}/{assetId}_NormalGL.jpg", normalMap: true);
+        var tint = mat.GetColor("_BaseColor");
+        mat.SetColor("_BaseColor", new Color(Mathf.Min(1f, tint.r / TextureMean), Mathf.Min(1f, tint.g / TextureMean),
+                                             Mathf.Min(1f, tint.b / TextureMean), 1f));
+        mat.SetTexture("_BaseMap", albedo);
+        mat.SetTextureScale("_BaseMap", tiling);  // URP applique la même répétition à la carte de normales
+        mat.SetTexture("_BumpMap", normal);
+        mat.SetFloat("_BumpScale", normalStrength);
+        mat.EnableKeyword("_NORMALMAP");
+        EditorUtility.SetDirty(mat);
+    }
+
+    static Texture2D ImportTexture(string path, bool normalMap)
+    {
+        var importer = (TextureImporter)AssetImporter.GetAtPath(path)
+                       ?? throw new FileNotFoundException($"Texture introuvable : {path} (voir {TexturesDir}/CREDITS.md)");
+        var type = normalMap ? TextureImporterType.NormalMap : TextureImporterType.Default;
+        if (importer.textureType != type || importer.maxTextureSize != 1024 || importer.wrapMode != TextureWrapMode.Repeat)
+        {
+            importer.textureType = type;
+            importer.maxTextureSize = 1024;
+            importer.wrapMode = TextureWrapMode.Repeat;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     internal static Material MakeUnlitMaterial(string name, Color color)

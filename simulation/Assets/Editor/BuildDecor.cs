@@ -50,6 +50,12 @@ public static class BuildDecor
         var wallHigh = BuildScene.MakeMaterial("Decor_MurHaut", WallHigh, smoothness: 0.15f);
         var steel = BuildScene.MakeMaterial("Decor_Acier", Steel, metallic: 0.6f, smoothness: 0.45f);
         var steelDark = BuildScene.MakeMaterial("Decor_AcierSombre", SteelDark, metallic: 0.5f, smoothness: 0.4f);
+        // Textures CC0 : sol (un motif tous les ~2,5 m), mur (enduit, motif de 2 m x 1 m), acier brossé et peint.
+        BuildScene.ApplyTexture(concrete, "Concrete048", new Vector2(2 * HallHalfWidth / 2.5f, (BackWallZ - FrontZ) / 2.5f), 1.0f);
+        BuildScene.ApplyTexture(wallLow, "PaintedPlaster017", new Vector2(2 * HallHalfWidth / 2f, 2.4f), 0.5f);
+        BuildScene.ApplyTexture(wallHigh, "PaintedPlaster017", new Vector2(2 * HallHalfWidth / 2f, 5.5f), 0.5f);
+        BuildScene.ApplyTexture(steel, "Metal009", Vector2.one, 1.0f);
+        BuildScene.ApplyTexture(steelDark, "Metal027", Vector2.one, 0.5f);
         var accent = BuildScene.MakeMaterial("Decor_Accent", Accent, smoothness: 0.3f);
         var cabinetLight = BuildScene.MakeMaterial("Decor_ArmoireClaire", CabinetLight, smoothness: 0.3f);
         var cabinetMid = BuildScene.MakeMaterial("Decor_ArmoireGrise", CabinetMid, smoothness: 0.3f);

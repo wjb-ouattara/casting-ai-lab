@@ -31,7 +31,7 @@ public static class BuildLine
 
     static Transform root;
 
-    public static Parts Build(Material belt, Material steel, Material steelDark, Material accent, float pieceRadius)
+    public static Parts Build(Material belt, Material steel, Material rail, Material steelDark, Material accent, float pieceRadius)
     {
         root = new GameObject("Chaine").transform;
         float floor = BuildDecor.FloorY;
@@ -40,7 +40,7 @@ public static class BuildLine
         // ---- Tapis ----
         Part("Bande", new Vector3(0, -BeltThickness / 2f, 0), new Vector3(BeltLength, BeltThickness, BeltWidth), belt);
         foreach (int s in new[] { -1, 1 })
-            Part("Rail", new Vector3(0, -0.02f, s * (halfW + 0.015f)), new Vector3(BeltLength + 0.06f, 0.08f, 0.03f), steel);
+            Part("Rail", new Vector3(0, -0.02f, s * (halfW + 0.015f)), new Vector3(BeltLength + 0.06f, 0.08f, 0.03f), rail);
         foreach (int s in new[] { -1, 1 })
             Cylinder("Rouleau", new Vector3(s * halfL, -0.025f, 0), new Vector3(0.06f, halfW + 0.01f, 0.06f), Quaternion.Euler(90f, 0, 0), steelDark);
         Part("Chassis", new Vector3(0, -0.11f, 0), new Vector3(BeltLength - 0.1f, 0.10f, BeltWidth - 0.04f), steelDark);
@@ -55,8 +55,8 @@ public static class BuildLine
             }
             Part("Traverse", new Vector3(x, floor + 0.20f, 0), new Vector3(0.04f, 0.04f, BeltWidth - 0.06f), steel);
         }
-        Part("Longeron", new Vector3(0, floor + 0.20f, -(halfW - 0.03f)), new Vector3(3.4f, 0.04f, 0.04f), steel);
-        Part("Longeron", new Vector3(0, floor + 0.20f, halfW - 0.03f), new Vector3(3.4f, 0.04f, 0.04f), steel);
+        Part("Longeron", new Vector3(0, floor + 0.20f, -(halfW - 0.03f)), new Vector3(3.4f, 0.04f, 0.04f), rail);
+        Part("Longeron", new Vector3(0, floor + 0.20f, halfW - 0.03f), new Vector3(3.4f, 0.04f, 0.04f), rail);
 
         // ---- Bac de rejet : plateau juste sous le tapis, derrière lui. Paroi côté tapis basse (6 cm) pour que la caméra
         //      de la scène voie les pièces rejetées ; butée arrière haute qui les arrête.
