@@ -1,0 +1,90 @@
+{
+  "method": "patchcore",
+  "main_fpr": 0.05,
+  "thresholds": {
+    "0.01": 2.142916440963745,
+    "0.05": 2.0526182651519775
+  },
+  "ranking": {
+    "auroc": 0.92798868291035,
+    "pr_auc": 0.9400069716524082,
+    "prevalence": 0.5822118197776478
+  },
+  "at_threshold": {
+    "0.01": {
+      "tp": 450,
+      "fp": 20,
+      "tn": 694,
+      "fn": 545,
+      "recall_tpr": 0.45226130653266333,
+      "fpr": 0.028011204481792718,
+      "precision": 0.9574468085106383,
+      "f1": 0.614334470989761,
+      "val_ok_fpr": 0.011682242990654205
+    },
+    "0.05": {
+      "tp": 546,
+      "fp": 34,
+      "tn": 680,
+      "fn": 449,
+      "recall_tpr": 0.5487437185929648,
+      "fpr": 0.047619047619047616,
+      "precision": 0.9413793103448276,
+      "f1": 0.6933333333333334,
+      "val_ok_fpr": 0.0514018691588785
+    }
+  },
+  "ci95_group_bootstrap": {
+    "auroc": [
+      0.7606567981091507,
+      0.9813806806833987
+    ],
+    "pr_auc": [
+      0.8773035142941515,
+      0.9827904938401454
+    ],
+    "recall_tpr@0.01": [
+      0.2847340443991995,
+      0.9345349615255938
+    ],
+    "fpr@0.01": [
+      0.0,
+      0.25893350524958514
+    ],
+    "recall_tpr@0.05": [
+      0.3513171258174787,
+      0.9901131286762876
+    ],
+    "fpr@0.05": [
+      0.005671075248281131,
+      0.4400073757947713
+    ]
+  },
+  "n_boot": 1000,
+  "seed": 2026,
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_def_images": 995,
+    "test_ok_groups": 50,
+    "test_def_groups": 78,
+    "test_ok_effective_groups": 4.2
+  },
+  "livraison": "patchcore-v1",
+  "bank_md5": "a4c9baaf56600a557b06c854949dbb0c",
+  "weights_md5": "e0b1c919e74f9a193d36871d9964bf7d",
+  "bank_patches": 19036,
+  "bank_provenance": null,
+  "latence_inference": {
+    "median_ms": 108.2,
+    "p90_ms": 116.4,
+    "n_images": 50,
+    "batch": 1,
+    "warmup": 10,
+    "device": "cpu",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "controle_rechargement_ecart_max": 0.0
+}
