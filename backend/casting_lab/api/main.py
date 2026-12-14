@@ -207,6 +207,37 @@ def comparison() -> dict:
     return {**data, "stale": bool(reasons), "stale_reasons": reasons}
 
 
+@app.get("/api/errors")
+def errors() -> dict:
+    """Analyse d'erreurs croisée (results/errors-v1), relue sans calcul, avec un signal si elle est périmée.
+
+    Chaque cas reçoit sample_id, son numéro dans le jeu de test de la simulation : le navigateur affiche la photo par
+    /api/simulation/image/{sample_id}, sans jamais manipuler de chemin. None si le dataset n'est pas disponible.
+    """
+    f = results_dir() / "errors-v1" / "errors.json"
+    data = _read_json(f)
+    if data is None:
+        raise HTTPException(404, "Aucune analyse d'erreurs calculée (lancer python -m casting_lab.eval.errors).")
+    dirs = _method_dirs()
+    analysed = data.get("methods", [])
+    reasons = []
+    missing = sorted(set(dirs) - set(analysed))
+    gone = sorted(set(analysed) - set(dirs))
+    if missing:
+        reasons.append(f"méthodes évaluées absentes de l'analyse : {', '.join(missing)}")
+    if gone:
+        reasons.append(f"méthodes analysées sans résultat actuel : {', '.join(gone)}")
+    t = f.stat().st_mtime
+    newer = sorted(m for m in analysed if m in dirs and any(
+        (dirs[m] / n).exists() and (dirs[m] / n).stat().st_mtime > t for n in ("scores_test.csv", "metrics.json")))
+    if newer:
+        reasons.append(f"résultats réécrits après l'analyse : {', '.join(newer)}")
+    ids = simulation.sample_ids()
+    for c in data.get("cases", []):
+        c["sample_id"] = ids.get(c.get("path"))
+    return {**data, "images_available": bool(ids), "stale": bool(reasons), "stale_reasons": reasons}
+
+
 def process_memory_mb() -> float | None:
     """Mémoire résidente du processus de l'API, sans dépendance (Windows : psapi ; Linux : /proc)."""
     try:

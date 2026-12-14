@@ -58,6 +58,12 @@ def load_test_set() -> None:
     STATE.test = test.sort_values("path").reset_index(drop=True)[["path", "label", "group_id", "collection"]]
 
 
+def sample_ids() -> dict[str, int]:
+    """Chemin d'une image du test → son numéro (sample_id). Vide si le jeu de test n'est pas chargé."""
+    t = STATE.test
+    return {} if t is None else {p: i for i, p in enumerate(t.path)}
+
+
 def unload() -> None:
     STATE.test, STATE.reason = None, "jeu de test non chargé"
 
