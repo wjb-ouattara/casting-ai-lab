@@ -93,13 +93,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--proj-dim", type=int, default=128)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--crop", action="store_true", help="recadrer chaque image sur la pièce avant l'extraction")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     t0 = time.perf_counter()
 
     train = subset(load_manifest(a.splits), "train_ok")
     paths = list(train.path)
-    model = PatchCore(a.weights, None)
+    model = PatchCore(a.weights, None, crop=a.crop)
     proj = torch.randn(DIM, a.proj_dim, generator=torch.Generator().manual_seed(a.seed)) / np.sqrt(a.proj_dim)
     x = project(model, paths, proj, a.batch)
     k = int(round(a.ratio * x.shape[0]))
@@ -114,7 +115,7 @@ def main(argv: list[str] | None = None) -> None:
     shutil.copy(a.weights, models_dir / "resnet18.pth")
     config = {
         "built_on": f"train_ok ({a.splits})", "n_images": len(paths), "n_patches_total": len(paths) * N_PATCH,
-        "coreset_ratio": a.ratio, "coreset_size": k, "projection_dim": a.proj_dim, "seed": a.seed,
+        "crop": a.crop, "coreset_ratio": a.ratio, "coreset_size": k, "projection_dim": a.proj_dim, "seed": a.seed,
         "n_source_images_in_bank": int(len(np.unique(chosen // N_PATCH))),
         "manifest_md5": hashlib.md5((SPLITS_DIR / a.splits / "manifest.csv").read_bytes()).hexdigest(),
         "weights_md5": hashlib.md5(a.weights.read_bytes()).hexdigest(),

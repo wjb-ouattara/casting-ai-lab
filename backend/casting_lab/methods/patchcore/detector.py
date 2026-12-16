@@ -20,7 +20,8 @@ class PatchCoreDetector(AnomalyDetector):
     def load(cls, directory: Path) -> "PatchCoreDetector":
         directory = Path(directory)
         config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
-        return cls(PatchCore(directory / "resnet18.pth", directory / "bank.pt"), config)
+        model = PatchCore(directory / "resnet18.pth", directory / "bank.pt", crop=bool(config.get("crop", False)))
+        return cls(model, config)
 
     def score(self, images: list[Image.Image]) -> np.ndarray:
         return np.array([self.model.score(im) for im in images], dtype=np.float64)

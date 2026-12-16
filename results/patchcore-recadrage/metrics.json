@@ -1,0 +1,99 @@
+{
+  "method": "patchcore-recadrage",
+  "main_fpr": 0.05,
+  "thresholds": {
+    "0.01": 2.081737518310547,
+    "0.05": 2.022739887237549
+  },
+  "ranking": {
+    "auroc": 0.9360485902903874,
+    "pr_auc": 0.9488113107439426,
+    "prevalence": 0.5822118197776478
+  },
+  "at_threshold": {
+    "0.01": {
+      "tp": 580,
+      "fp": 30,
+      "tn": 684,
+      "fn": 415,
+      "recall_tpr": 0.5829145728643216,
+      "fpr": 0.04201680672268908,
+      "precision": 0.9508196721311475,
+      "f1": 0.7227414330218067,
+      "val_ok_fpr": 0.011682242990654205
+    },
+    "0.05": {
+      "tp": 653,
+      "fp": 54,
+      "tn": 660,
+      "fn": 342,
+      "recall_tpr": 0.6562814070351759,
+      "fpr": 0.07563025210084033,
+      "precision": 0.9236209335219236,
+      "f1": 0.7673325499412456,
+      "val_ok_fpr": 0.0514018691588785
+    }
+  },
+  "ci95_group_bootstrap": {
+    "auroc": [
+      0.784117106412351,
+      0.9835227936798234
+    ],
+    "pr_auc": [
+      0.894813476759576,
+      0.984214094216701
+    ],
+    "recall_tpr@0.01": [
+      0.41236315876905183,
+      0.9280644115218052
+    ],
+    "fpr@0.01": [
+      0.006194143996503879,
+      0.2598416703710483
+    ],
+    "recall_tpr@0.05": [
+      0.4734974274680777,
+      0.995099216345424
+    ],
+    "fpr@0.05": [
+      0.012759308510638298,
+      0.4353034733757844
+    ]
+  },
+  "n_boot": 1000,
+  "seed": 2026,
+  "counts": {
+    "val_ok_images": 428,
+    "val_ok_groups": 12,
+    "val_ok_effective_groups": 2.2,
+    "test_ok_images": 714,
+    "test_def_images": 995,
+    "test_ok_groups": 50,
+    "test_def_groups": 78,
+    "test_ok_effective_groups": 4.2
+  },
+  "livraison": "patchcore-v1-recadrage",
+  "recadrage": true,
+  "bank_md5": "68a6df16c084fa0d6b37ab58da4835e4",
+  "weights_md5": "e0b1c919e74f9a193d36871d9964bf7d",
+  "bank_patches": 19035,
+  "bank_provenance": {
+    "source": "detec_anomalie/outputs/v1/banque_recadrage.pt (membre 1, notebook patchcore/6_eval_v1)",
+    "construite_sur": "train_ok du split v1 (2428 images), chaque image recadrée sur la pièce",
+    "coreset": "glouton k-center 1 %, projection aléatoire 128 d (graine 0), 19035 patchs",
+    "controles_integration": {
+      "reproduction_scores_membre1": "écart max 0.0005 sur 24 images (12 en 300, 12 en 512)",
+      "fuite": "patch à distance < 0.05 de la banque : 37/40 images train_ok, 0/40 val_ok, 0/40 test OK"
+    }
+  },
+  "latence_inference": {
+    "median_ms": 104.7,
+    "p90_ms": 110.8,
+    "n_images": 50,
+    "batch": 1,
+    "warmup": 10,
+    "device": "cpu",
+    "cpu": "AMD64 Family 25 Model 117 Stepping 2, AuthenticAMD"
+  },
+  "controle_rechargement_ecart_max": 0.0
+}

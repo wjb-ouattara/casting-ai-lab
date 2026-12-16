@@ -1,0 +1,10 @@
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+opencv-python
+jupyter
+
+# torch et torchvision à installer à part (GPU CUDA 12.8 ou CPU) :
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128

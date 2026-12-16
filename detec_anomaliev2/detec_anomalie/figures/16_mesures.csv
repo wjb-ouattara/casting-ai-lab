@@ -1,0 +1,5 @@
+methode,"CPU, 1 image","GPU, 1 image","GPU, lots de 32",images par seconde (meilleur cas),reseau Mo,banque ou gaussienne Mo,total Mo,pic GPU pendant un score Mo,preparation min,vrais defauts necessaires
+Mahalanobis,13.9,5.0,1.8,543.7,44.7,2.1,46.8,16.8,3.0,non
+PatchCore,76.0,10.4,9.4,106.3,11.1,29.2,40.4,95.7,10.0,non
+CutPaste,16.7,4.5,2.1,479.0,44.7,2.1,46.8,17.2,188.3,non
+ResNet fine-tuné,14.6,4.8,2.0,501.9,44.7,0.0,44.7,16.8,10.0,oui

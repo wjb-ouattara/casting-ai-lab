@@ -1,4 +1,8 @@
-"""Calcul PatchCore du membre 1 (runs/patchcore/patchcore-prod/patchcore.py), repris à l'identique en classe."""
+"""Calcul PatchCore du membre 1 (runs/patchcore/patchcore-prod/patchcore.py), repris à l'identique en classe.
+
+Option crop : recadrage sur la pièce avant l'extraction (version retenue par le membre 1,
+detec_anomalie/src/patchcore/patchcore.py, cadre_piece et recadrer), reproduit à l'identique.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,12 +17,39 @@ DIM = 384  # 128 (layer2) + 256 (layer3)
 BLUR_SIGMA = 4
 
 
+def piece_box(image: Image.Image) -> tuple[int, int, int, int]:
+    """Carré centré sur l'anneau sombre central de la pièce, de deux fois sa taille, borné à l'image.
+
+    Flou gaussien (sigma 3), pixels < 50, plus grand contour externe. Sans contour : l'image entière.
+    """
+    import cv2
+
+    w_img, h_img = image.size
+    g = cv2.GaussianBlur(np.array(image.convert("L")), (0, 0), 3)
+    contours, _ = cv2.findContours((g < 50).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if len(contours) == 0:
+        return (0, 0, w_img, h_img)
+    ring = contours[0]
+    for c in contours:  # premier contour d'aire maximale, comme l'original
+        if cv2.contourArea(c) > cv2.contourArea(ring):
+            ring = c
+    x, y, w, h = cv2.boundingRect(ring)
+    side = min(2.0 * max(w, h), w_img, h_img)
+    left = min(max(x + w / 2 - side / 2, 0), w_img - side)
+    top = min(max(y + h / 2 - side / 2, 0), h_img - side)
+    return (int(left), int(top), int(left + side), int(top + side))
+
+
 class PatchCore:
-    def __init__(self, backbone_weights: Path, bank_file: Path | None, device: str = "cpu"):
-        """bank_file None : extraction de patchs seulement (construction de la banque, fit.py)."""
+    def __init__(self, backbone_weights: Path, bank_file: Path | None, device: str = "cpu", crop: bool = False):
+        """bank_file None : extraction de patchs seulement (construction de la banque, fit.py).
+
+        crop : chaque image est recadrée sur la pièce (piece_box) avant l'extraction ; la banque doit avoir été
+        construite de la même façon.
+        """
         from torchvision import models, transforms
 
-        self.device = device
+        self.device, self.crop = device, crop
         self.transform = transforms.Compose([
             transforms.Resize((224, 224)),
             transforms.ToTensor(),
@@ -38,7 +69,7 @@ class PatchCore:
     @torch.no_grad()
     def patches(self, images: list[Image.Image]) -> torch.Tensor:
         """(N, 784, 384) : patchs de chaque image (layer2 + layer3 lissés, layer3 ramené en 28×28)."""
-        x = torch.stack([self.transform(im.convert("RGB")) for im in images]).to(self.device)
+        x = torch.stack([self.transform(self.prepare(im)) for im in images]).to(self.device)
         m = self.model
         x = m.maxpool(m.relu(m.bn1(m.conv1(x))))
         f2 = m.layer2(m.layer1(x))
@@ -56,11 +87,26 @@ class PatchCore:
     def score(self, image: Image.Image) -> float:
         return float(self.patch_distances(image).max())
 
+    def prepare(self, image: Image.Image) -> Image.Image:
+        image = image.convert("RGB")
+        return image.crop(piece_box(image)) if self.crop else image
+
     def anomaly_map(self, image: Image.Image) -> np.ndarray:
-        """(H, W) aux dimensions de l'image : distances des patchs interpolées puis lissées."""
+        """(H, W) aux dimensions de l'image d'origine : distances des patchs interpolées puis lissées.
+
+        Avec crop, la carte couvre le cadre de la pièce ; hors du cadre (rien n'y est analysé), elle vaut le
+        minimum de la carte.
+        """
         import cv2
 
         d = self.patch_distances(image)[None, None]
         w, h = image.size
-        amap = F.interpolate(d, size=(h, w), mode="bilinear", align_corners=False)[0, 0].cpu().numpy()
+        if not self.crop:
+            amap = F.interpolate(d, size=(h, w), mode="bilinear", align_corners=False)[0, 0].cpu().numpy()
+            return cv2.GaussianBlur(amap, (0, 0), sigmaX=BLUR_SIGMA)
+        left, top, right, bottom = piece_box(image.convert("RGB"))
+        inner = F.interpolate(d, size=(bottom - top, right - left), mode="bilinear", align_corners=False)[0, 0]
+        inner = inner.cpu().numpy()
+        amap = np.full((h, w), inner.min(), dtype=inner.dtype)
+        amap[top:bottom, left:right] = inner
         return cv2.GaussianBlur(amap, (0, 0), sigmaX=BLUR_SIGMA)

@@ -63,7 +63,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--run", type=Path, required=True, help="dossier de la livraison (contient modeles/)")
     ap.add_argument("--name", default="patchcore", help="nom de la méthode (dossier dans artifacts/ et results/)")
     ap.add_argument("--display-name", default="PatchCore (livraison membre 1)")
-    ap.add_argument("--provenance", default=None, help="fichier JSON décrivant les images de la banque (contrôle de fuite)")
+    ap.add_argument("--crop", action="store_true", help="recadrer chaque image sur la pièce (banque construite ainsi)")
+    ap.add_argument("--provenance", type=Path, default=None, help="fichier JSON décrivant les images de la banque (contrôle de fuite)")
     ap.add_argument("--splits", default="v1")
     ap.add_argument("--cache", type=Path, default=REPO_ROOT / "data" / "cache")
     ap.add_argument("--n-boot", type=int, default=1000)
@@ -76,8 +77,8 @@ def main(argv: list[str] | None = None) -> None:
 
     weights, bank = a.run / "modeles" / "resnet18.pth", a.run / "modeles" / "banque_coreset.pt"
     weights_md5, bank_md5 = md5(weights), md5(bank)
-    model = PatchCore(weights, bank)
-    model_id = f"patchcore-{bank_md5[:8]}-{weights_md5[:8]}"
+    model = PatchCore(weights, bank, crop=a.crop)
+    model_id = f"patchcore-{bank_md5[:8]}-{weights_md5[:8]}" + ("-crop" if a.crop else "")
 
     manifest = load_manifest(a.splits)
     val, test = subset(manifest, "val_ok"), subset(manifest, "test")
@@ -91,7 +92,9 @@ def main(argv: list[str] | None = None) -> None:
     artifact.mkdir(parents=True, exist_ok=True)
     config = {
         "name": a.name, "display_name": a.display_name, "bank_md5": bank_md5, "weights_md5": weights_md5,
-        "bank_patches": int(model.bank.shape[0]), "features": "ResNet-18 ImageNet gelé, layer2 + layer3, 784 patchs × 384 d, 224×224",
+        "bank_patches": int(model.bank.shape[0]), "crop": a.crop,
+        "features": "ResNet-18 ImageNet gelé, layer2 + layer3, 784 patchs × 384 d, 224×224"
+                    + (", image recadrée sur la pièce" if a.crop else ""),
         "score": "max des distances patch → plus proche voisin de la banque", "splits": a.splits,
         "manifest_md5": md5(SPLITS_DIR / a.splits / "manifest.csv"),
         "threshold_rule": f"quantile Val-OK à FPR {MAIN_FPR:g} (score >= seuil = défectueuse)",
@@ -116,7 +119,7 @@ def main(argv: list[str] | None = None) -> None:
 
     latency = measure_latency(loaded, list(test.path[:60]))
     write_results(a.results_root / a.name, result, val, test, extra={
-        "livraison": str(a.run.name), "bank_md5": bank_md5, "weights_md5": weights_md5,
+        "livraison": str(a.run.name), "recadrage": a.crop, "bank_md5": bank_md5, "weights_md5": weights_md5,
         "bank_patches": int(model.bank.shape[0]), "bank_provenance": provenance,
         "latence_inference": latency, "controle_rechargement_ecart_max": max_diff,
     })

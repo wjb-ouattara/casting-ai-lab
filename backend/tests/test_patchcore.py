@@ -8,7 +8,7 @@ from PIL import Image
 
 from casting_lab.methods.patchcore.detector import PatchCoreDetector
 from casting_lab.methods.patchcore.fit import exact_patches, greedy_coreset
-from casting_lab.methods.patchcore.model import DIM, GRID, PatchCore
+from casting_lab.methods.patchcore.model import DIM, GRID, PatchCore, piece_box
 
 
 @pytest.fixture(scope="module")
@@ -64,6 +64,45 @@ def test_malformed_bank_is_refused(tmp_path, weights):
     torch.save(torch.zeros(10, DIM + 1), f)
     with pytest.raises(ValueError, match="banque inattendue"):
         PatchCore(weights, f)
+
+
+def _piece(size=(512, 400), centre=(300, 180), ring=40):
+    """Fond clair avec un anneau sombre (centre de la pièce) de diamètre 2·ring."""
+    import cv2
+
+    a = np.full(size[::-1], 200, np.uint8)
+    cv2.circle(a, centre, ring, 20, thickness=12)
+    return Image.fromarray(a).convert("RGB")
+
+
+def test_piece_box_is_a_square_twice_the_ring_centred_on_it():
+    left, top, right, bottom = piece_box(_piece())
+    assert right - left == bottom - top  # carré
+    # Deux fois l'anneau (diamètre extérieur 92 px) ; le flou σ 3 puis le seuil < 50 rognent quelques pixels du trait.
+    assert 2 * 80 <= right - left <= 2 * 92
+    assert abs((left + right) / 2 - 300) <= 2 and abs((top + bottom) / 2 - 180) <= 2
+
+
+def test_piece_box_stays_inside_the_image_and_falls_back_without_ring():
+    left, top, right, bottom = piece_box(_piece(size=(300, 300), centre=(30, 270), ring=60))
+    assert 0 <= left and 0 <= top and right <= 300 and bottom <= 300
+    assert piece_box(Image.new("RGB", (300, 200), (220, 220, 220))) == (0, 0, 300, 200)
+
+
+def test_cropped_detector_maps_back_to_the_original_image(tmp_path, weights):
+    img = _piece()
+    bank = PatchCore(weights, None, crop=True).patches([_piece(centre=(250, 200))])[0][::5].clone()
+    d = _artifact(tmp_path, weights, bank)
+    cfg = json.loads((d / "config.json").read_text(encoding="utf-8"))
+    (d / "config.json").write_text(json.dumps({**cfg, "crop": True}), encoding="utf-8")
+    det = PatchCoreDetector.load(d)
+    assert det.model.crop is True
+    # Le score ne dépend que du cadre de la pièce : même score que l'image déjà recadrée, sans recadrage.
+    plain = PatchCore(weights, None)
+    plain.bank = bank
+    assert det.score([img])[0] == pytest.approx(plain.score(img.crop(piece_box(img))), abs=1e-4)
+    amap = det.model.anomaly_map(img)
+    assert amap.shape == (400, 512) and np.all(np.isfinite(amap))
 
 
 def test_greedy_coreset_covers_separated_clusters():

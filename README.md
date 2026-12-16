@@ -3,7 +3,7 @@
 Plateforme de détection d'anomalies sur des roues de pompe en fonderie
 (dataset Kaggle « Real-Life Industrial Dataset of Casting Product »).
 
-## Architecture
+## Architecture 
 
 ```
 frontend/ (React + Tailwind, port 5173)  --HTTP /api/*-->  backend/ (FastAPI, port 8000)

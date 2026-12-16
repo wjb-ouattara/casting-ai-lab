@@ -1,0 +1,13 @@
+# Images Kaggle (licence, taille)
+data/raw/
+
+# Sorties générées (banques, figures, heatmaps)
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.pt
+*.pth
